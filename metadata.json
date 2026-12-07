@@ -1,0 +1,6 @@
+{
+  "name": "Rainbow Cathedral — Vanilla Minecraft Build Manual",
+  "description": "Interactive LEGO-style step-by-step Vanilla Minecraft building guide with 3D voxel layer preview, exact coordinates, 2D block grids, and kid-friendly co-op tasks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
