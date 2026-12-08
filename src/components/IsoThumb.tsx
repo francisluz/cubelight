@@ -20,13 +20,13 @@ export const IsoThumb: React.FC<IsoThumbProps> = ({ project, width, height, litS
     if (!el) return;
     let cancelled = false;
     const draw = () => {
-      const idle = (window as unknown as { requestIdleCallback?: (cb: () => void) => number }).requestIdleCallback;
+      const idle = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
       const run = () => {
         if (cancelled) return;
         const voxels = project.buildVoxels();
         setSrc(renderIsoPreview(`${project.id}:${voxels.length}`, voxels, { width, height, litStepId, upToStepId }));
       };
-      if (idle) idle(run);
+      if (idle) idle(run, { timeout: 150 });
       else window.setTimeout(run, 0);
     };
     const io = new IntersectionObserver((entries) => {
