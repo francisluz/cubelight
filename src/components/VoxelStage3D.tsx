@@ -23,6 +23,7 @@ import {
   PinOff,
   Plus,
   X,
+  Maximize2,
 } from 'lucide-react';
 import { VANILLA_BLOCKS, drawBlockCanvas, formatStacks, getBlockSwatchUrl } from '../data/blocks';
 import type { Voxel } from '../data/cathedralVoxels';
@@ -34,7 +35,7 @@ export type ViewportViewMode = 'current-step' | 'ghost' | 'layer' | 'isolate' | 
 export type ViewportTool = 'orbit' | 'pan';
 
 export interface ViewportCameraHandle {
-  snapView: (view: 'front' | 'side' | 'top' | 'reset') => void;
+  snapView: (view: 'front' | 'side' | 'top' | 'inside' | 'reset') => void;
   zoomBy: (factor: number) => void;
 }
 
@@ -62,6 +63,10 @@ interface VoxelStage3DProps {
   onSelectStep: (stepId: number) => void;
   onOpenMobileDrawer?: (side: 'left' | 'right') => void;
   cameraHandleRef?: React.RefObject<ViewportCameraHandle | null>;
+  /** Phone layout: compact view switch and a full-screen button instead of camera presets. */
+  compact?: boolean;
+  /** Just the 3D view, no overlays (Import and AI previews). */
+  bare?: boolean;
 }
 
 interface InspectedVoxel extends Voxel {
@@ -293,6 +298,8 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
   onSelectStep,
   onOpenMobileDrawer,
   cameraHandleRef,
+  compact = false,
+  bare = false,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const steps = project.steps;
@@ -438,7 +445,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const initBg = theme === 'dark' ? '#151517' : '#EBEBED';
+    const initBg = theme === 'dark' ? '#0F0F11' : '#EBEBED';
     scene.background = new THREE.Color(initBg);
     scene.fog = new THREE.Fog(initBg, 190, 480);
 
@@ -891,7 +898,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
     const ctx = threeRef.current;
     if (!ctx) return;
 
-    const bgHex = theme === 'dark' ? '#151517' : '#EBEBED';
+    const bgHex = theme === 'dark' ? '#0F0F11' : '#EBEBED';
     const groundHex = theme === 'dark' ? '#111113' : '#E4E4E7';
     const majorHex = theme === 'dark' ? '#36363B' : '#B6BECA';
     const minorHex = theme === 'dark' ? '#232327' : '#D2D7E0';
@@ -964,15 +971,18 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
 
   // Camera snap views (`1` Front, `2` Side, `3` Top, `reset`)
   const snapView = useCallback(
-    (view: 'front' | 'side' | 'top' | 'reset') => {
+    (view: 'front' | 'side' | 'top' | 'inside' | 'reset') => {
       const ctx = threeRef.current;
       if (!ctx) return;
       const [cx, cz] = project.footprintCenter;
       const rad = Math.max(14, project.footprintRadius);
       const midY = Math.max(4, Math.round(fullMaxY * 0.45));
 
+      const inside = project.cameraPresets.find((p) => p.key === 'inside');
       if (view === 'reset') {
         ctx.glideTo(currentStep.cameraPos, currentStep.cameraTarget);
+      } else if (view === 'inside' && inside) {
+        ctx.glideTo(inside.pos, inside.target);
       } else if (view === 'front') {
         ctx.glideTo([cx, Math.max(8, midY + 4), cz - rad * 1.55], [cx, midY, cz]);
       } else if (view === 'side') {
@@ -981,7 +991,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
         ctx.glideTo([cx, Math.max(26, fullMaxY + rad * 1.75), cz + 0.01], [cx, 2, cz]);
       }
     },
-    [project.footprintCenter, project.footprintRadius, fullMaxY, currentStep]
+    [project.footprintCenter, project.footprintRadius, project.cameraPresets, fullMaxY, currentStep]
   );
 
   const zoomBy = useCallback((factor: number) => {
@@ -1343,8 +1353,8 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
     <div
       className={
         isFocusMode
-          ? 'fixed inset-0 z-50 w-screen h-dvh bg-[#EBEBED] dark:bg-[#141416] overflow-hidden flex flex-col'
-          : 'relative flex-1 w-full h-full flex flex-col bg-[#EBEBED] dark:bg-[#141416] overflow-hidden min-h-0'
+          ? 'fixed inset-0 z-50 w-screen h-dvh bg-bedrock overflow-hidden flex flex-col'
+          : 'relative flex-1 w-full h-full flex flex-col bg-bedrock overflow-hidden min-h-0'
       }
     >
       {/* Full-bleed 3D WebGL Canvas behind frosted glass toolbars & HUDs */}
@@ -1352,67 +1362,6 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
         ref={mountRef}
         className={`absolute inset-0 z-0 ${tool === 'pan' ? 'cursor-move' : 'cursor-grab active:cursor-grabbing'}`}
       />
-
-      {/* WORKSPACE MODE: Frosted Glass Top Viewport Toolbar */}
-      {!isFocusMode && !uiHidden && (
-        <div className="frosted-panel relative z-10 shrink-0 px-3 py-2 border-b border-black/10 dark:border-white/[0.1] bg-white/74 dark:bg-[#141416]/72 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            {onOpenMobileDrawer && (
-              <button
-                type="button"
-                onClick={() => onOpenMobileDrawer('left')}
-                title="Open Build Phases (left panel)"
-                className="lg:hidden inline-flex items-center gap-1 px-2 py-1.5 mr-0.5 rounded-md border border-black/10 dark:border-white/12 bg-white/65 dark:bg-white/[0.06] text-xs font-medium text-[#18181B] dark:text-[#E5E7EB] hover:border-amber-500 transition-colors"
-              >
-                <PanelLeftOpen className="w-3.5 h-3.5 text-amber-500" />
-                <span className="hidden sm:inline">Phases</span>
-              </button>
-            )}
-            {renderViewportControls(false)}
-          </div>
-
-          {/* Right Viewport Controls: Reset Camera, Zoom +/-, and Right Drawer Trigger on Tablet */}
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => snapView('reset')}
-              title="Center & reset camera"
-              className="p-1.5 rounded-md border border-black/10 dark:border-white/12 bg-white/65 dark:bg-white/[0.06] text-[#374151] dark:text-[#D4D4D8] hover:border-amber-500 hover:text-amber-600 dark:hover:text-amber-400 transition-colors"
-            >
-              <Crosshair className="w-3.5 h-3.5" />
-            </button>
-            <div className="inline-flex rounded-md border border-black/10 dark:border-white/12 bg-white/65 dark:bg-white/[0.06] overflow-hidden">
-              <button
-                type="button"
-                onClick={() => zoomBy(0.78)}
-                title="Zoom in"
-                className="p-1.5 text-[#374151] dark:text-[#D4D4D8] hover:bg-black/5 dark:hover:bg-white/[0.1] transition-colors border-r border-black/10 dark:border-white/12"
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => zoomBy(1.26)}
-                title="Zoom out"
-                className="p-1.5 text-[#374151] dark:text-[#D4D4D8] hover:bg-black/5 dark:hover:bg-white/[0.1] transition-colors"
-              >
-                <Minus className="w-3.5 h-3.5" />
-              </button>
-            </div>
-            {onOpenMobileDrawer && (
-              <button
-                type="button"
-                onClick={() => onOpenMobileDrawer('right')}
-                title="Open Instructions & Required Blocks (right panel)"
-                className="lg:hidden inline-flex items-center gap-1 px-2 py-1.5 rounded-md border border-black/10 dark:border-white/12 bg-white/65 dark:bg-white/[0.06] text-xs font-medium text-[#18181B] dark:text-[#E5E7EB] hover:border-amber-500 transition-colors"
-              >
-                <span className="hidden sm:inline">Blocks</span>
-                <PanelRightOpen className="w-3.5 h-3.5 text-amber-500" />
-              </button>
-            )}
-          </div>
-        </div>
-      )}
 
       {/* Interactive HUD Layer — pointer-events-none lets 3D canvas drag freely underneath */}
       <div className="relative z-10 flex-1 min-h-0 overflow-hidden pointer-events-none">
@@ -1437,39 +1386,108 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
           </button>
         )}
 
-        {/* WORKSPACE MODE: Bottom-Left Interactive XYZ Orientation Gizmo */}
-        {!isFocusMode && !uiHidden && (
-          <div className="pointer-events-auto absolute bottom-3 left-3 z-10 flex items-end gap-2">
-            <div className="frosted-glass p-1.5 rounded-lg bg-white/70 dark:bg-[#18181B]/72 border border-black/10 dark:border-white/12">
-              <OrientationAxesSvg axes={axesState} size={52} />
+        {/* Build board overlays: view switch (top centre), camera presets (bottom left), layer slider (right) */}
+        {!isFocusMode && !uiHidden && !bare && (
+          <>
+            <div
+              role="group"
+              aria-label="What the stage shows"
+              className={`pointer-events-auto absolute z-10 flex items-center gap-0.5 rounded-[10px] border border-line bg-panel/90 p-1 ${
+                compact ? 'left-3 bottom-3' : 'top-3.5 left-1/2 -translate-x-1/2'
+              }`}
+            >
+              {(compact
+                ? ([
+                    ['current-step', 'This step'],
+                    ['ghost', 'Ghost'],
+                    ['layer', 'Layer'],
+                  ] as const)
+                : ([
+                    ['current-step', 'This step'],
+                    ['ghost', 'Ghost the rest'],
+                    ['layer', 'One layer'],
+                    ['completed', 'Finished build'],
+                  ] as const)
+              ).map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={viewMode === mode}
+                  onClick={() => onChangeViewMode(mode)}
+                  className={`rounded-[7px] px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                    viewMode === mode ? 'bg-raised text-ink' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
-            <div className="frosted-glass hidden sm:flex items-center gap-1 bg-white/75 dark:bg-[#18181B]/72 border border-black/10 dark:border-white/12 rounded-md p-0.5 text-[11px] font-mono">
+
+            {compact ? (
               <button
                 type="button"
-                onClick={() => snapView('front')}
-                title="Front View (1)"
-                className="px-1.5 py-0.5 rounded text-[#4B5563] dark:text-[#A1A1AA] hover:bg-amber-500/15 hover:text-amber-600 dark:hover:text-amber-300"
+                onClick={onToggleFocusMode}
+                aria-label="Full screen"
+                className="pointer-events-auto absolute right-3 bottom-3 z-10 grid h-10 w-10 place-items-center rounded-[10px] border border-line bg-panel/90 text-ink"
               >
-                1·Front
+                <Maximize2 className="h-4 w-4" />
               </button>
+            ) : (
+              <div className="pointer-events-auto absolute bottom-3.5 left-4 z-10 flex items-center gap-0.5 rounded-[10px] border border-line bg-panel/90 p-1 font-mono text-[12px]">
+                {(
+                  [
+                    ['front', '1 Front'],
+                    ['side', '2 Side'],
+                    ['top', '3 Top'],
+                    ...(project.cameraPresets.some((p) => p.key === 'inside') ? [['inside', 'Inside']] : []),
+                  ] as [ 'front' | 'side' | 'top' | 'inside', string][]
+                ).map(([view, label]) => (
+                  <button
+                    key={view}
+                    type="button"
+                    onClick={() => snapView(view)}
+                    className="rounded-[7px] px-2.5 py-1.5 text-ink hover:bg-raised"
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {viewMode === 'layer' && (
+              <div
+                className={`pointer-events-auto absolute z-10 flex flex-col items-center gap-2 rounded-[10px] border border-line bg-panel/90 px-1.5 py-2.5 ${
+                  compact ? 'right-3 top-3 bottom-16' : 'right-4 top-[88px] bottom-[64px]'
+                }`}
+              >
+                <span className="font-mono text-[11px] text-faint">Y</span>
+                <input
+                  type="range"
+                  min={minBuildY}
+                  max={stepMaxY}
+                  value={activeLayerY}
+                  onChange={(e) => setActiveLayerY(Number(e.target.value))}
+                  aria-label="Layer height"
+                  className="cl-vslider flex-1"
+                />
+                <span className="font-mono text-[12px] text-now-light tabular-nums">{activeLayerY}</span>
+              </div>
+            )}
+
+            {highlightedBlockId && VANILLA_BLOCKS[highlightedBlockId] && (
               <button
                 type="button"
-                onClick={() => snapView('side')}
-                title="Side View (2)"
-                className="px-1.5 py-0.5 rounded text-[#4B5563] dark:text-[#A1A1AA] hover:bg-amber-500/15 hover:text-amber-600 dark:hover:text-amber-300"
+                onClick={onClearHighlightedBlock}
+                className={`pointer-events-auto absolute z-10 inline-flex items-center gap-1.5 rounded-[8px] border border-now/50 bg-now/15 px-2.5 py-1.5 text-[12px] font-medium text-now-light ${
+                  compact ? 'top-3 left-3' : 'top-[64px] left-1/2 -translate-x-1/2'
+                }`}
               >
-                2·Side
+                <img src={getBlockSwatchUrl(highlightedBlockId)} alt="" className="h-3.5 w-3.5 rounded-[2px]" />
+                <span className="max-w-[160px] truncate">Lit: {VANILLA_BLOCKS[highlightedBlockId].name}</span>
+                <X className="h-3 w-3" />
               </button>
-              <button
-                type="button"
-                onClick={() => snapView('top')}
-                title="Top View (3)"
-                className="px-1.5 py-0.5 rounded text-[#4B5563] dark:text-[#A1A1AA] hover:bg-amber-500/15 hover:text-amber-600 dark:hover:text-amber-300"
-              >
-                3·Top
-              </button>
-            </div>
-          </div>
+            )}
+          </>
         )}
 
         {/* Inspected Voxel Popover (Click any block in 3D) */}
@@ -2003,17 +2021,6 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
         )}
       </div>
 
-      {/* WORKSPACE MODE: Frosted Glass Bottom Construction Timeline */}
-      {!isFocusMode && !uiHidden && (
-        <div className="relative z-10 shrink-0">
-          <StepTimelineBar
-            steps={steps}
-            currentStepId={currentStep.id}
-            completedSteps={completedSteps}
-            onSelectStep={onSelectStep}
-          />
-        </div>
-      )}
     </div>
   );
 };

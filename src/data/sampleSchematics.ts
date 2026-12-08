@@ -1,0 +1,27 @@
+/**
+ * Two small sample schematics, embedded as base64 because an Entry app bundle
+ * only takes web file types (no .litematic or .schem files).
+ */
+export const SAMPLE_SCHEMATICS = [
+  {
+    id: "blacksmith",
+    title: "Medieval Blacksmith Forge",
+    fileName: "medieval_blacksmith.litematic",
+    specs: "15 × 15 × 13 · 773 blocks",
+    base64: "H4sIAAAAAAAAA8WUz0/bZhjHv8aQuCGA6bIOKqY5O8HGJpgqLe0ppAxNSEwUWDVxCW+cl8SK49eznTB6sjZfJjGph/S2A1LHkcOkIe2wQw4Thx2qHqqeuUyttH9ivK+dONCMH1KlvYfX9vPz8zzv4zcFyEg+pI5rMAvAkIzMimFR3SHb3iLxSFc18mMKygr1SJl4RMHgV6ROMblCywZtElMrmESvuXXDq2pLzKlQBYmFhldlDm4XTKbXbJNY2n1Wrzcsw9vV1kndNqmC4UXq6o5hezxHfcOol6jzybZD6rSsuQ2nafDYpTj2Dt9M0iTaNs8yq7kes6imV426RXdntW8b1NKrhlXRPIc1KtVZjVhlrUyp7ZrEo1qFlEyqOYxtfypjeI1WDGbdZw3LAyDJGN5gHjEFsAvIQx3JQ2Y26hQYrqcw8oWlm8w1rMq68YjKkL4DMCZD2gUwIkN6xL+BFJJhfDeFVNyeFJRV5hq84MgXkS8iX+46eGHsGxgXjOse8egqMann0RSAic65jNQ7Z3iPGA464ndjccUhrlss8ShdtXpG3aRmV3Mr1oiGF0uOwVvU0WdiPSO1Ij/sHm1PWp2VSiYVMbrqqb7Bi65HDCcOMn42hckqXdVErNqpGh4t6szSHerRfnwVkxdukx6A93oAbKeh0wsKiAzKjMVtfSdWlxiruVVqbvfjNonlUcfq52c4zCqWSE+9o71+TdIPtmQS1ytuNxyL6H3baTPTcKu0XOz+AF2rsZ4JsZqG2U+xQzzqXNClcyf0QWzQzVf0DPMNw7FeQtve7deQMrHK1OS3QhrD8bC7AP5Wgw/V79Ugm1UDNcgqhUDjuxoMij2rhPtiViizSjYSF8JdDYIzdgU1El/bjt8Z/BVvrt/TW99Anzie39OB5YIaTABpNdCeAXQmm7AhzyyvzQGTy2uPA+CvtVaQVRJrrV+yyoLfOsgqhTQwoxTULeCzgvoDILUOdB7kYOZLIAzdJ2/ftXfSeZN95I5/5RdMG5BlJABMtv05gAt8YBTAz8AckGvLCz73SfPt8/QWr/aPp0AindFv+8AWpOP5vUo3y9RVcZAs3ApCawmADdwQH/k83wdCG5XbCaXUxmAo2D99PBbaP30gOQANwIOfcMK7Uw3Lu3eztX9Z/nz09CHnxbU6CrwWTVYAHjQPSJowUULLnCAbAO6ciBYJZ0BaugPgZuJBSPYEEKgFVZQ3L+xsXsbVllJQbfEyKKp+X+u0KAbJC4HUTvjJsEd50fiepk0u+RzteIMLUvOcLCrPvyx/NXoOPDmsbb48OsxhaOrV3RfANETz88BQaDEdkom5SkVzJRRSWxxbBsAqlvdPycKsXCDdfcZpUl9vPud2068w9DFPU7uM6+iwGgUJyfh7D8g+pJAsGU9hOPEpsedWRVECZFK0RVoSZKLIWmcaMoeXcZxf3L2XTAzoKYjfbZEAkbtkqxCofkT28oinlD8CsHY0/c/mdfP/1wpPryp6xMnCnyw8Jg4y3SGLWrT8gnKX34YmhEh6WxyddX6u9sKLURX7hD9+dFjbfA5+U0KMhDBOh7/x07cNc40ltcLn1llx5n+BiVZOHKFy1bv/XyAoXRTgCwAA",
+  },
+  {
+    id: "wizard-tower",
+    title: "Arcane Wizard Tower",
+    fileName: "arcane_wizard_tower.schem",
+    specs: "13 × 13 × 22 · 742 blocks",
+    base64: "H4sIAAAAAAAAA9VWzY7bNhD+JFKyrY03Xnu9KYq2WPQxekvbQw9NUSBBcxRoibEFy6Ig0cjPAxToWxeUJXFoW0WaeBfJHMj5n4/DEe0Ik5fJRu6EzhKG0V+yqjNVAPAZrn4VWvSa6T8+gtdZqjeY+gh/k9l6o3HnI/xdFmujjTB+IbVIhRZj8D/ETmLxvEpEIe9fZx9Eld6/Um9lNUb4fK83qsK3P+cq2Za5KO5/Ubvdvsj0+/uXYlfmEgzRnyKXWssX4h2AZxFGrYJhussKmVTijf5JZBUAMCytbl2Juo5XJjkAj+HW2naKmHyGO2uqtSpkvKqyZFublAzfWWOp8qzeyDROpSzrXGgJgDM8I/FltU9kbM7TJAgcUIlarXLZ1AAQOqCU2NqwkZM0FdU2NvZUKXPSsRO4Vnnan2bC8AMBvK/KXMa1Flkh03idi9pkjxh+tE65ucR4le9PHa8YFtZxpdS23sj8DYAnDN+QC9hJvXlf6x7GlGFGji2KNDcnvma4cU+cqzWAp062t5tMyzhRRVLJpsUzp4m1FHEuCi0rM6M3DN+TlO+yNPsg0zjZ6zhRZSlNv+bOFZum7Kse6sLBJIs0rlQK4NbR24JLB0yZFdu4lFrkpl93GGHSDLT5bIDrv81cwvM9tOR5vteJnuczxjzPb3h2IM8z/p3gW77x9Kzge1bwPfQmk9zJhoOn73kdGK/jXWyDdAdwzpvdDDwPgsCIjRAY4oRvpWHBiXGyuXU+jfiY9zxj5hvr+XZpXgpDYRtB1lbHzsSAhbznP5+WGGNJgDIXaEiBsjNAHYsTg5Dxnr8ETSxLe9DU6PpL+xa1QCOiC8/EgDEeko5eXRBzyBjpx8nVt0BbbNGJxY0BYyF7IKAGpy0zGo16oCNDIRU6bFRwYmBwXm5Gj4CGAzP65PB7cMAGTO1YUsvxjLKLzii5EtoDd0YJHHP11wCLCNCBGWUXnVGS4Cud0aF31MVGheN39AFnlDxPzYdx7vvhjcDPWJyYC7+jTw31fLccbb1Dt0ypYC2noSS3rfNJdDULZt30BDPz9yto9c12sM1ah2YPWqDBicWJcbK5dR4R6M0jAV1a9n9f/bIXlp9x9QTBfxDnnLC8E52t8+DWcGCGBScGx0ltHRfBx9Pcsov5fDHveWNbUJ92bbeDia4HE8lgs1mfCxHJNjeFqP7sERqtdXtIbMM0pzwBMF9YnKaNFM9jYRsmB/Xky8I2TLcPkvVfwKzOPeMRAAA=",
+  },
+] as const;
+
+export function sampleBuffer(base64: string): ArrayBuffer {
+  const bin = atob(base64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out.buffer;
+}

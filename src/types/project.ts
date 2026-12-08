@@ -71,11 +71,22 @@ export interface ProjectProgressState {
   completedSteps: number[];
   checkedSubSteps: string[];
   gatheredBlocks: string[];
+  /** Layers ticked off on the Layer grid, as "stepId:y". */
+  placedLayers?: string[];
   roseOverrides?: RoseOverrides;
+  /** When the build was last opened (ms), for "Continue building". */
+  lastOpenedAt?: number;
 }
+
+/** Where a manual under My manuals came from. */
+export type ManualOrigin = 'import' | 'editor' | 'ai';
 
 export interface SerializedCustomProject {
   id: string;
+  origin?: ManualOrigin;
+  /** Source file name for imports. */
+  sourceFile?: string;
+  updatedAt?: number;
   title: string;
   tagline: string;
   difficulty: ProjectDifficulty;
