@@ -8,6 +8,8 @@ import { Button, Eyebrow, Segmented } from '../components/ui';
 import { VANILLA_BLOCKS } from '../data/blocks';
 import { hydrateCustomProject } from '../data/projects';
 import { changeBuild, projectAtVersion, type AiProject } from '../lib/describe';
+import { AllowanceError, withAllowance } from '../lib/allowance';
+import { AllowanceNote, OutOfAllowance } from '../components/AiKey';
 import type { Route } from '../state/router';
 import type { BuildProject } from '../types/project';
 import { shortTime } from './LibraryScreen';
@@ -27,6 +29,7 @@ export const AiResultScreen: React.FC<AiResultScreenProps> = ({ raw, project, go
   const [request, setRequest] = useState('');
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [outOfAllowance, setOutOfAllowance] = useState(false);
 
   const voxels = useMemo(() => project.buildVoxels(), [project]);
   const step = project.steps.find((s) => s.id === stepId) ?? project.steps[0];
@@ -60,13 +63,15 @@ export const AiResultScreen: React.FC<AiResultScreenProps> = ({ raw, project, go
     const req = text.trim();
     if (!req || status) return;
     setError(null);
+    setOutOfAllowance(false);
     setStatus('Changing the plan…');
     try {
-      const next = await changeBuild(raw, req, setStatus);
+      const next = await withAllowance(() => changeBuild(raw, req, setStatus));
       onSave(next);
       setRequest('');
       setMode('finished');
     } catch (err) {
+      setOutOfAllowance(err instanceof AllowanceError);
       setError(err instanceof Error ? err.message : "That change couldn't be made. Try again.");
     } finally {
       setStatus(null);
@@ -76,7 +81,7 @@ export const AiResultScreen: React.FC<AiResultScreenProps> = ({ raw, project, go
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
-      if (e.key === 'Escape' && tag !== 'INPUT' && !status) go({ name: 'library' });
+      if (e.key === 'Escape' && tag !== 'INPUT' && !status && !document.querySelector('[role="dialog"]')) go({ name: 'library' });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -233,10 +238,16 @@ export const AiResultScreen: React.FC<AiResultScreenProps> = ({ raw, project, go
                   </button>
                 ))}
               </div>
-              {error && (
-                <p role="alert" className="m-0 mt-3 text-[13px] text-[#FCA5A5]">
-                  {error}
-                </p>
+              {outOfAllowance ? (
+                <div className="mt-3">
+                  <OutOfAllowance />
+                </div>
+              ) : (
+                error && (
+                  <p role="alert" className="m-0 mt-3 text-[13px] text-[#FCA5A5]">
+                    {error}
+                  </p>
+                )
               )}
             </div>
           </div>
@@ -261,6 +272,7 @@ export const AiResultScreen: React.FC<AiResultScreenProps> = ({ raw, project, go
               </Button>
             </div>
             <p className="m-0 mt-2 text-[12px] text-faint">Each change makes a new version; the old ones stay.</p>
+            <AllowanceNote className="mt-1.5 text-[12px]" />
           </form>
         </aside>
       </div>

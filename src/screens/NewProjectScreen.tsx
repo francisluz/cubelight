@@ -4,6 +4,8 @@ import { TopBar } from '../components/shell/TopBar';
 import { LoadingScreen } from '../components/brand/LoadingScreen';
 import { Button, Eyebrow } from '../components/ui';
 import { describeBuild, SIZES, STYLES, type AiProject, type SizeChoice } from '../lib/describe';
+import { AllowanceError, withAllowance } from '../lib/allowance';
+import { AllowanceNote, OutOfAllowance } from '../components/AiKey';
 import type { Route } from '../state/router';
 
 const IDEAS = [
@@ -30,10 +32,11 @@ export const NewProjectScreen: React.FC<NewProjectScreenProps> = ({ go, onCreate
   const [bothEditions, setBothEditions] = useState(true);
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [outOfAllowance, setOutOfAllowance] = useState(false);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !status) go({ name: 'library' });
+      if (e.key === 'Escape' && !status && !document.querySelector('[role="dialog"]')) go({ name: 'library' });
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -45,11 +48,13 @@ export const NewProjectScreen: React.FC<NewProjectScreenProps> = ({ go, onCreate
       return;
     }
     setError(null);
+    setOutOfAllowance(false);
     setStatus('Planning the shapes…');
     try {
-      const project = await describeBuild({ idea: idea.trim(), size, style, survival, bothEditions }, setStatus);
+      const project = await withAllowance(() => describeBuild({ idea: idea.trim(), size, style, survival, bothEditions }, setStatus));
       onCreated(project);
     } catch (err) {
+      setOutOfAllowance(err instanceof AllowanceError);
       setError(err instanceof Error ? err.message : "The build couldn't be made. Try again.");
     } finally {
       setStatus(null);
@@ -134,10 +139,16 @@ export const NewProjectScreen: React.FC<NewProjectScreenProps> = ({ go, onCreate
             </div>
           </div>
 
-          {error && (
-            <p role="alert" className="m-0 mt-5 text-[14px] text-[#FCA5A5]">
-              {error}
-            </p>
+          {outOfAllowance ? (
+            <div className="mt-5 max-w-[620px]">
+              <OutOfAllowance />
+            </div>
+          ) : (
+            error && (
+              <p role="alert" className="m-0 mt-5 text-[14px] text-[#FCA5A5]">
+                {error}
+              </p>
+            )
           )}
 
           <div className="mt-auto flex flex-wrap items-center gap-4 pt-10">
@@ -146,6 +157,7 @@ export const NewProjectScreen: React.FC<NewProjectScreenProps> = ({ go, onCreate
             </Button>
             <span className="text-[14px] text-muted">Takes about a minute. You can change anything after, by asking or by hand.</span>
           </div>
+          <AllowanceNote className="mt-3" />
         </main>
 
         <aside className="flex w-full shrink-0 flex-col gap-3 md:w-[340px]">

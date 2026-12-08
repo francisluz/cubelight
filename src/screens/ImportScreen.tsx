@@ -8,6 +8,8 @@ import { Button, Eyebrow } from '../components/ui';
 import { hydrateCustomProject } from '../data/projects';
 import { SAMPLE_SCHEMATICS, sampleBuffer } from '../data/sampleSchematics';
 import { writeManual, type ManualStyle } from '../lib/ai';
+import { AllowanceError, withAllowance } from '../lib/allowance';
+import { AllowanceNote, OutOfAllowance } from '../components/AiKey';
 import type { Route } from '../state/router';
 import type { SerializedCustomProject } from '../types/project';
 import { fallbackManual, stepNameFromDigest } from '../utils/importManual';
@@ -47,6 +49,7 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({ go, initialFile, onC
   const [hover, setHover] = useState<number | null>(null);
   const [writing, setWriting] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [outOfAllowance, setOutOfAllowance] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const readBuffer = async (buf: ArrayBuffer, fileName: string) => {
@@ -119,8 +122,9 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({ go, initialFile, onC
     setStage('instructions');
     setWriting(true);
     setAiError(null);
+    setOutOfAllowance(false);
     try {
-      const manual = await writeManual({
+      const manual = await withAllowance(() => writeManual({
         fileName: parsed.fileName,
         format: parsed.formatLabel,
         author: parsed.author,
@@ -130,9 +134,10 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({ go, initialFile, onC
         paletteSummary: parsed.paletteSummary.map((p) => ({ name: p.name, mcId: p.mcId, count: p.count })),
         manualStyle: style,
         steps: plan.stepDigests,
-      });
+      }));
       finish(buildProjectFromAiManual(parsed, plan, { ...manual, title: name.trim() || manual.title }));
     } catch (err) {
+      setOutOfAllowance(err instanceof AllowanceError);
       setAiError(err instanceof Error ? err.message : "The instructions couldn't be written.");
     } finally {
       setWriting(false);
@@ -289,10 +294,16 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({ go, initialFile, onC
                   <LoadingScreen status="Writing the instructions…" />
                 ) : (
                   <div className="flex flex-col gap-4 p-6">
-                    <h2 className="m-0 font-display text-[26px] font-bold tracking-[-0.03em]">The AI couldn’t write this one</h2>
-                    <p role="alert" className="m-0 text-[14px] leading-[1.55] text-muted">
-                      {aiError}
-                    </p>
+                    <h2 className="m-0 font-display text-[26px] font-bold tracking-[-0.03em]">
+                      {outOfAllowance ? 'No free AI builds left today' : 'The AI couldn’t write this one'}
+                    </h2>
+                    {outOfAllowance ? (
+                      <OutOfAllowance />
+                    ) : (
+                      <p role="alert" className="m-0 text-[14px] leading-[1.55] text-muted">
+                        {aiError}
+                      </p>
+                    )}
                     <div className="flex gap-2.5">
                       <Button variant="primary" onClick={writeWithAi}>
                         Try again
@@ -380,6 +391,7 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({ go, initialFile, onC
                       AI writes a title, tips and a checklist for each step from the real block counts and coordinates (
                       {STYLES.find(([id]) => id === style)?.[2].toLowerCase()}) Skip it and you still get layer-by-layer steps.
                     </p>
+                    <AllowanceNote className="mt-2.5" />
                   </div>
                 </div>
                 <div className="flex gap-2.5 border-t border-line p-[22px]">

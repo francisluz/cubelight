@@ -1,12 +1,15 @@
 import { loadEntry, type EntryErrorLike } from './entry';
+import { getOwnKey } from './ownKey';
 
 /**
  * One Gemini generateContent call that returns JSON matching a schema.
+ * The same request and answer, by one of three transports:
  *
- * On Entry it goes through entry.fetch with the app secret GEMINI_API_KEY,
- * which Entry sends as the x-goog-api-key header; the key never reaches the
- * browser. On localhost it goes to the dev proxy in vite.config.ts, which
- * reads the key from .env.
+ * - the visitor's own key (src/lib/ownKey.ts): straight from the browser to
+ *   generativelanguage.googleapis.com (listed in entry-app.json "connect");
+ * - on Entry, the owner's key: entry.fetch with the app secret GEMINI_API_KEY,
+ *   which Entry sends as the x-goog-api-key header, so it never reaches the browser;
+ * - on localhost, the dev proxy in dev/geminiProxy.ts, which reads .env.
  */
 
 export const GEMINI_MODEL = 'gemini-4-hydrogen';
@@ -29,7 +32,11 @@ export interface JsonCall {
   temperature?: number;
 }
 
-function explain(status: number, text: string): AiError {
+function explain(status: number, text: string, own: boolean): AiError {
+  if (own && (status === 400 || status === 401 || status === 403) && /API_KEY|PERMISSION_DENIED|API key/i.test(text))
+    return new AiError("Your Gemini key wasn't accepted. Check it in AI settings, or remove it to use the free builds.", 'key');
+  if (own && (status === 402 || status === 429))
+    return new AiError('Your Gemini key has no quota left right now. Check its limits in Google AI Studio.', 'quota');
   if (status === 402 || /prepayment|credits are depleted/i.test(text))
     return new AiError('The AI has run out of credit for now. Try again later, or skip the AI.', 'quota');
   if (status === 429 || /RESOURCE_EXHAUSTED/i.test(text))
@@ -53,9 +60,19 @@ export async function generateJson<T>(call: JsonCall): Promise<T> {
   const path = `/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
   let res: Response;
-  const entry = await loadEntry();
+  const own = getOwnKey();
+  const entry = own ? null : await loadEntry();
   try {
-    res = entry
+    res = own
+      ? await fetch(`${HOST}${path}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': own },
+          body,
+          // Keep the key out of the Referer and any cache.
+          referrerPolicy: 'no-referrer',
+          cache: 'no-store',
+        })
+      : entry
       ? await entry.fetch(`${HOST}${path}`, {
           secret: 'GEMINI_API_KEY',
           method: 'POST',
@@ -72,7 +89,7 @@ export async function generateJson<T>(call: JsonCall): Promise<T> {
   }
 
   const text = await res.text();
-  if (!res.ok) throw explain(res.status, text);
+  if (!res.ok) throw explain(res.status, text, !!own);
   try {
     const data = JSON.parse(text) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
     const out = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';

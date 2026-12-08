@@ -3,23 +3,52 @@
   "short_name": "Cubelight",
   "description": "Any Minecraft build, one step at a time: instruction-manual style steps, a 3D view with the next blocks lit, and a block list. Java and Bedrock, no mods. Not an official Minecraft product.",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
   ],
   "theme_color": "#0D0D0F",
   "background_color": "#0D0D0F",
   "collections": {
-    "builds": { "access": "visitor" },
-    "build_parts": { "access": "visitor" },
-    "progress": { "access": "visitor" }
+    "builds": {
+      "access": "visitor"
+    },
+    "build_parts": {
+      "access": "visitor"
+    },
+    "progress": {
+      "access": "visitor"
+    },
+    "ai_usage": {
+      "access": "visitor"
+    }
   },
   "secrets": {
     "GEMINI_API_KEY": {
-      "hosts": ["generativelanguage.googleapis.com"],
-      "send": { "header": "x-goog-api-key" }
+      "hosts": [
+        "generativelanguage.googleapis.com"
+      ],
+      "send": {
+        "header": "x-goog-api-key"
+      }
     }
   },
-  "connect": [],
-  "offline": { "cache": true }
+  "connect": [
+    "generativelanguage.googleapis.com"
+  ],
+  "offline": {
+    "cache": true
+  }
 }

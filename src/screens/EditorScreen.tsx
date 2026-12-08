@@ -9,6 +9,8 @@ import { VANILLA_BLOCKS, getBlockSwatchUrl, type BlockCategory } from '../data/b
 import type { Voxel } from '../data/cathedralVoxels';
 import { hydrateCustomProject } from '../data/projects';
 import { writeManual } from '../lib/ai';
+import { withAllowance } from '../lib/allowance';
+import { AllowanceNote } from '../components/AiKey';
 import type { Route } from '../state/router';
 import type { SerializedCustomProject } from '../types/project';
 
@@ -225,7 +227,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ initial, go, onSave,
       const xs = vs.map((v) => v.x);
       const ys = vs.map((v) => v.y);
       const zs = vs.map((v) => v.z);
-      const manual = await writeManual({
+      const manual = await withAllowance(() => writeManual({
         fileName: draft.title,
         format: 'Cubelight editor',
         customTitle: draft.title,
@@ -248,7 +250,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ initial, go, onSave,
             spatialHints: [step.shortLabel],
           },
         ],
-      });
+      }));
       const s = manual.steps.find((m) => m.id === step.id) ?? manual.steps[0];
       if (s) {
         updateStep({
@@ -572,6 +574,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ initial, go, onSave,
                 {aiError}
               </p>
             )}
+            <AllowanceNote />
           </div>
         </aside>
       </div>

@@ -18,7 +18,8 @@ export const Dialog: React.FC<DialogProps> = ({ open, onClose, title, children, 
     const before = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        e.stopPropagation();
+        // Stop the page's own Escape (leave the page, exit focus) from also running.
+        e.stopImmediatePropagation();
         onClose();
       }
     };

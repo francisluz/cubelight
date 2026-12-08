@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { MoreHorizontal, Moon, Plus, Search, Sun, Upload } from 'lucide-react';
+import { MoreHorizontal, Moon, Plus, Search, Sparkles, Sun, Upload } from 'lucide-react';
+import { openKeyDialog } from '../lib/ownKey';
 import { TopBar } from '../components/shell/TopBar';
 import { Disclaimer } from '../components/brand/Disclaimer';
 import { IsoThumb } from '../components/IsoThumb';
@@ -139,6 +140,15 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
         right={
           <>
             {account}
+            <button
+              type="button"
+              onClick={openKeyDialog}
+              aria-label="AI settings"
+              title="AI settings"
+              className="grid h-9 w-9 place-items-center rounded-[9px] border border-line bg-panel text-muted hover:text-ink"
+            >
+              <Sparkles className="h-4 w-4" />
+            </button>
             <button
               type="button"
               onClick={onToggleTheme}

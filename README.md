@@ -48,9 +48,10 @@ bun run build   # static bundle in dist/, then checks it against the Entry Apps 
 Cubelight is an [Entry App](https://entry.fyi): a static bundle (`dist/`) with `entry-app.json` at its root. There's no server.
 
 - **AI** goes through `entry.fetch` with the app secret `GEMINI_API_KEY`, which Entry sends to `generativelanguage.googleapis.com` as the `x-goog-api-key` header. The key never reaches the browser. On localhost the same calls go to a dev-only proxy (`dev/geminiProxy.ts`) that reads `.env`. Each call stays under Entry's 15-second limit: bigger builds are written as an outline call plus small parallel calls.
-- **Data**: anonymous visitors keep everything in their browser. After Sign in with Entry, builds, progress and gathered blocks sync through three `visitor` collections (`builds`, `build_parts`, `progress`), newest change wins (`src/state/entrySync.ts`).
+- **AI cost**: everyone gets 3 free AI builds a day on the owner's key (`AI_DAILY_ALLOWANCE` in `src/lib/allowance.ts`); writing a manual's steps, Describe it and each Change something count once each. It's counted in the browser (and in the `ai_usage` collection when signed in), so it's a courtesy limit: the hard caps are Entry's (20 calls a minute per visitor, 5,000 a day per secret) and the quota set on the key in Google Cloud. A visitor can add their own Gemini key under AI settings: it stays in their browser's localStorage, calls then go straight to Google (`connect` lists `generativelanguage.googleapis.com`) and the daily limit doesn't apply.
+- **Data**: anonymous visitors keep everything in their browser. After Sign in with Entry, builds, progress and gathered blocks sync through `visitor` collections (`builds`, `build_parts`, `progress`), newest change wins (`src/state/entrySync.ts`).
 - **Schematics** are read in the browser; nothing is uploaded.
-- Fonts and samples are in the bundle, so `connect` is empty.
+- Fonts and samples are in the bundle; `connect` lists only Google's Gemini host, for visitors' own keys.
 
 `bun run check:entry` runs the bundle checks again; when the Entry source is on this machine it also runs Entry's own `checkBundle` and `checkAppManifest`. `npx tsx scripts/entry-emulator.ts` serves `dist/` like an Entry app origin (Entry's SDK, its mock data API and its content policy) on port 4310 for testing sign-in and sync.
 

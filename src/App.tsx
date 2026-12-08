@@ -10,6 +10,8 @@ import { useRoute, useViewport, type Route } from './state/router';
 import { originOf, useCubelight, type CubelightStore } from './state/useCubelight';
 import { useEntrySync, type EntrySyncState } from './state/entrySync';
 import { AccountButton } from './components/shell/AccountButton';
+import { AiKeyDialog } from './components/AiKey';
+import { OPEN_KEY_DIALOG_EVENT } from './lib/ownKey';
 import type { BuildProject, SerializedCustomProject } from './types/project';
 import type { AiProject } from './lib/describe';
 
@@ -62,6 +64,12 @@ export default function App() {
   const viewport = useViewport();
   const [theme, toggleTheme] = useTheme();
   const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [keyOpen, setKeyOpen] = useState(false);
+  useEffect(() => {
+    const open = () => setKeyOpen(true);
+    window.addEventListener(OPEN_KEY_DIALOG_EVENT, open);
+    return () => window.removeEventListener(OPEN_KEY_DIALOG_EVENT, open);
+  }, []);
 
   const exportProject = useCallback(
     (id: string) => {
@@ -179,6 +187,7 @@ export default function App() {
   return (
     <ErrorBoundary fallbackTitle="Something went wrong">
       <Suspense fallback={<LoadingScreen fullscreen />}>{screen}</Suspense>
+      <AiKeyDialog open={keyOpen} onClose={() => setKeyOpen(false)} />
     </ErrorBoundary>
   );
 }

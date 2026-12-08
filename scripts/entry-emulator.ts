@@ -75,6 +75,11 @@ http
       res.end();
       return;
     }
+    if (url.pathname === '/__emu/records') {
+      res.writeHead(200, { 'content-type': 'application/json' });
+      res.end(JSON.stringify(api.state.records));
+      return;
+    }
     if (url.pathname.startsWith('/_entry/v1/')) {
       const answer: Response = await api.fetch(url.toString(), {
         method: req.method,
@@ -88,13 +93,13 @@ http
     let file = path.join(dist, decodeURIComponent(url.pathname));
     if (!file.startsWith(dist)) file = path.join(dist, 'index.html');
     if (!fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(dist, 'index.html');
-    // The policy Entry puts on every app file (appNetworkPolicy, no "connect" hosts).
+    // The policy Entry puts on every app file (appNetworkPolicy, with the manifest's "connect" hosts).
     res.writeHead(200, {
       'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream',
       'content-security-policy': [
         "default-src 'self'",
         "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
-        "connect-src 'self'",
+        `connect-src 'self' ${(manifest.connect ?? []).map((h: string) => `https://${h}`).join(' ')}`,
         "img-src 'self' data: blob:",
         "media-src 'self' data: blob:",
         "style-src 'self' 'unsafe-inline'",
