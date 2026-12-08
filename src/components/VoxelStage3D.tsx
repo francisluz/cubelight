@@ -106,7 +106,7 @@ function detectSoftwareGl(): boolean {
 
 /**
  * Builds a single merged LineSegments geometry for golden-amber edge outlines
- * around every active-step or active-layer voxel (matches Blockplan mockup signature).
+ * around every active-step or active-layer voxel (matches the Build board).
  */
 function buildAmberEdgesGeometry(activeVoxels: Voxel[]): THREE.BufferGeometry {
   const count = activeVoxels.length;
@@ -1056,7 +1056,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
           bucketMode = showPreviousSteps ? 'normal' : 'ghost';
         }
       } else {
-        // 'current-step' (Blockplan primary mode)
+        // 'current-step' (primary mode)
         if (v.stepId === currentStep.id) {
           include = true;
           bucketMode = 'normal';

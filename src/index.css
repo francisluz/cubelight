@@ -1,10 +1,48 @@
 @import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque/wght.css";
+@import "@fontsource-variable/plus-jakarta-sans/wght.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-display: "Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+/* Cubelight tokens (Brand board). Graphite does the work; amber = now; green = placed. */
+@theme inline {
+  --color-bedrock: var(--cl-bedrock);
+  --color-panel: var(--cl-panel);
+  --color-raised: var(--cl-raised);
+  --color-line: var(--cl-line);
+  --color-ink: var(--cl-ink);
+  --color-muted: var(--cl-muted);
+  --color-faint: var(--cl-faint);
+  --color-now: #F59E0B;
+  --color-now-light: #FCD34D;
+  --color-now-deep: #B45309;
+  --color-placed: #4ADE80;
+}
+
+:root {
+  --cl-bedrock: #0D0D0F;
+  --cl-panel: #141416;
+  --cl-raised: #1C1C1F;
+  --cl-line: #26262B;
+  --cl-ink: #F4F4F5;
+  --cl-muted: #A1A1AA;
+  --cl-faint: #8B8B94;
+}
+
+html:not(.dark) {
+  --cl-bedrock: #F4F4F2;
+  --cl-panel: #FAFAF9;
+  --cl-raised: #FFFFFF;
+  --cl-line: #E4E4E7;
+  --cl-ink: #18181B;
+  --cl-muted: #52525B;
+  --cl-faint: #71717A;
 }
 
 @layer base {
@@ -143,4 +181,23 @@ html.dark ::-webkit-scrollbar-thumb:hover {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Loading animation (Loading board). Also used by the boot loader in index.html. */
+.cl-c { animation: cl-drop 3.2s cubic-bezier(.2,.8,.3,1) infinite both; }
+.cl-amber { animation: cl-drop 3.2s cubic-bezier(.2,.8,.3,1) infinite both, cl-glow 3.2s ease-in-out infinite; }
+.cl-seg { width: 18px; height: 6px; border-radius: 2px; background: #F59E0B; animation: cl-fill 3.2s steps(1) infinite both; }
+@keyframes cl-drop { 0% { opacity: 0; transform: translateY(-9px); } 10% { opacity: 1; transform: translateY(0); } 80% { opacity: 1; transform: translateY(0); } 92%, 100% { opacity: 0; transform: translateY(0); } }
+@keyframes cl-glow { 0%, 40% { filter: none; } 55% { filter: drop-shadow(0 0 2.5px rgba(245,158,11,.9)); } 80% { filter: drop-shadow(0 0 1.5px rgba(245,158,11,.6)); } }
+@keyframes cl-fill { 0% { background: #26262B; } 10%, 85% { background: #F59E0B; } 100% { background: #26262B; } }
+@media (prefers-reduced-motion: reduce) {
+  .cl-c, .cl-amber, .cl-seg { animation: none; }
+}
+
+.dot-grid {
+  background-image: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.045) 1px, transparent 0);
+  background-size: 24px 24px;
+}
+html:not(.dark) .dot-grid {
+  background-image: radial-gradient(circle at 1px 1px, rgba(24, 24, 27, 0.07) 1px, transparent 0);
 }

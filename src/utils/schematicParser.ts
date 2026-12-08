@@ -189,7 +189,7 @@ function parseNbtRoot(buffer: ArrayBuffer): { name: string; value: NbtCompound }
 }
 
 // ============================================================================
-// MINECRAFT BLOCK ID -> BLOCKPLAN VANILLA TEXTURE MAPPER
+// MINECRAFT BLOCK ID -> CUBELIGHT VANILLA TEXTURE MAPPER
 // ============================================================================
 
 const IGNORED_BLOCKS = new Set([
@@ -684,7 +684,7 @@ export async function parseSchematicBuffer(
   const offsetX = Math.floor((minX + maxX) / 2);
   const offsetZ = Math.floor((minZ + maxZ) / 2);
 
-  // Deduplicate & map to Blockplan blocks
+  // Deduplicate & map to Cubelight blocks
   const paletteCounts = new Map<string, { name: string; mcId: string; blockId: string; count: number }>();
   const normalized: RawParsedBlock[] = [];
 

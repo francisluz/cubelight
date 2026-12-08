@@ -45,7 +45,7 @@ export const WorkspaceSidebarRight: React.FC<WorkspaceSidebarRightProps> = ({
 
   return (
     <aside className="frosted-panel h-full flex flex-col bg-white/75 dark:bg-[#151517]/76 border-l border-black/10 dark:border-white/[0.09] overflow-hidden">
-      {/* Step Header & Description (matches Blockplan mockup) */}
+      {/* Step Header & Description (as on the Build board) */}
       <div className="p-4 border-b border-black/8 dark:border-white/[0.08] shrink-0">
         <div className="flex items-start justify-between gap-2">
           <h2 className="font-display text-lg font-bold tracking-tight text-[#18181B] dark:text-[#F4F4F5] leading-snug">

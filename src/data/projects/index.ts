@@ -2,7 +2,7 @@ import { RAINBOW_CATHEDRAL_PROJECT } from './rainbowCathedral';
 import { CHERRY_TREEHOUSE_PROJECT } from './cherryTreehouse';
 import { CORAL_LIGHTHOUSE_PROJECT } from './coralLighthouse';
 import { JAPANESE_CONCRETE_DECK_PROJECT } from './japaneseConcreteDeck';
-import { LEGO_STORE_PROJECT } from './legoStore';
+import { TOY_SHOP_PROJECT } from './toyShop';
 import { CELESTIAL_OBSERVATORY_PROJECT } from './celestialObservatory';
 import { MODERN_RESORT_CITY_PROJECT } from './modernResortCity';
 import type { Voxel } from '../cathedralVoxels';
@@ -18,7 +18,7 @@ export const BUILTIN_PROJECTS: BuildProject[] = [
   CHERRY_TREEHOUSE_PROJECT,
   CORAL_LIGHTHOUSE_PROJECT,
   JAPANESE_CONCRETE_DECK_PROJECT,
-  LEGO_STORE_PROJECT,
+  TOY_SHOP_PROJECT,
   CELESTIAL_OBSERVATORY_PROJECT,
   MODERN_RESORT_CITY_PROJECT,
 ];
@@ -340,8 +340,7 @@ export function hydrateCustomProject(raw: SerializedCustomProject, indexNumber: 
         layerDescription: (y) => `Layer Y = ${y}`,
       },
     ],
-    referenceSheets: [],
-    vanillaCorrections: [],
+      vanillaCorrections: [],
     buildVoxels: () => raw.voxels,
   };
 }

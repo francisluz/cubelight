@@ -731,7 +731,7 @@ export const VANILLA_BLOCKS: Record<string, VanillaBlockDef> = {
     pattern: 'smooth',
     roughness: 0.45,
     metalness: 0.04,
-    obtainTip: 'Harden Yellow Concrete Powder in water for bright glossy flagship LEGO storefront walls and giant roof bricks.',
+    obtainTip: 'Harden Yellow Concrete Powder in water for bright glossy bright storefront walls and giant roof bricks.',
   },
   blue_concrete: {
     id: 'blue_concrete',
@@ -743,7 +743,7 @@ export const VANILLA_BLOCKS: Record<string, VanillaBlockDef> = {
     pattern: 'smooth',
     roughness: 0.45,
     metalness: 0.04,
-    obtainTip: 'Harden Blue Concrete Powder in water for classic primary LEGO bricks, display tables, and statue legs.',
+    obtainTip: 'Harden Blue Concrete Powder in water for classic primary-colour bricks, display tables, and statue legs.',
   },
   lime_concrete: {
     id: 'lime_concrete',

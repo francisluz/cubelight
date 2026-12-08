@@ -2,27 +2,47 @@
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Blockplan — Interactive 3D Minecraft Building Companion</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Cubelight · Any Minecraft build, one step at a time</title>
     <meta
       name="description"
-      content="Blender-inspired 3D construction manual for Vanilla Minecraft builds with interactive step highlighting, ghost & layer modes, Focus Mode, materials checklists, and custom build editor."
+      content="Turn any Minecraft schematic into an instruction-manual style build guide you can follow together: a few clear phases, plain steps, a 3D view, any edition. Free, no mods."
     />
-    <meta property="og:title" content="Blockplan — Interactive 3D Minecraft Building Companion" />
+    <meta name="theme-color" content="#0D0D0F" />
+    <meta property="og:title" content="Cubelight · Any Minecraft build, one step at a time" />
     <meta
       property="og:description"
-      content="Blender-inspired 3D construction manual for Vanilla Minecraft builds with interactive step highlighting, ghost & layer modes, Focus Mode, materials checklists, and custom build editor."
+      content="Turn any Minecraft schematic into an instruction-manual style build guide you can follow together. Free, no mods, any edition."
     />
     <meta property="og:type" content="website" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+    <style>
+      html,body{margin:0;background:#0D0D0F}
+      #cl-boot{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;background-color:#0D0D0F;background-image:radial-gradient(circle at 1px 1px,rgba(255,255,255,.045) 1px,transparent 0);background-size:24px 24px;color:#F4F4F5;font-family:"Plus Jakarta Sans Variable","Plus Jakarta Sans",system-ui,sans-serif;transition:opacity .35s ease}
+      #cl-boot.cl-done{opacity:0;pointer-events:none}
+      #cl-boot .cl-name{font-family:"Bricolage Grotesque Variable","Bricolage Grotesque",system-ui,sans-serif;font-weight:700;font-size:34px;letter-spacing:-.03em}
+      #cl-boot .cl-bar{display:flex;gap:4px}
+      #cl-boot .cl-status{font-family:"JetBrains Mono Variable","JetBrains Mono",ui-monospace,monospace;font-size:13px;color:#A1A1AA}
+      .cl-c{animation:cl-drop 3.2s cubic-bezier(.2,.8,.3,1) infinite both}
+      .cl-amber{animation:cl-drop 3.2s cubic-bezier(.2,.8,.3,1) infinite both,cl-glow 3.2s ease-in-out infinite}
+      .cl-seg{width:18px;height:6px;border-radius:2px;background:#F59E0B;animation:cl-fill 3.2s steps(1) infinite both}
+      @keyframes cl-drop{0%{opacity:0;transform:translateY(-9px)}10%{opacity:1;transform:translateY(0)}80%{opacity:1;transform:translateY(0)}92%,100%{opacity:0;transform:translateY(0)}}
+      @keyframes cl-glow{0%,40%{filter:none}55%{filter:drop-shadow(0 0 2.5px rgba(245,158,11,.9))}80%{filter:drop-shadow(0 0 1.5px rgba(245,158,11,.6))}}
+      @keyframes cl-fill{0%{background:#26262B}10%,85%{background:#F59E0B}100%{background:#26262B}}
+      @media (prefers-reduced-motion: reduce){.cl-c,.cl-amber,.cl-seg{animation:none}#cl-boot{transition:none}}
+    </style>
   </head>
-  <body class="bg-[#F4F4F5] dark:bg-[#111112] text-[#18181B] dark:text-[#F4F4F5] antialiased selection:bg-amber-500/25">
+  <body class="antialiased">
+    <div id="cl-boot" aria-hidden="false">
+      <svg width="112" height="130" viewBox="0 -10 34.64 50" role="img" aria-label="Loading" style="overflow: visible"> <g class="cl-c" style="animation-delay: 0s"><polygon points="17.32,10 25.98,15 17.32,20 8.66,15" fill="#5A5A63"/><polygon points="8.66,25 17.32,30 17.32,20 8.66,15" fill="#3F3F46"/><polygon points="25.98,25 17.32,30 17.32,20 25.98,15" fill="#2A2A30"/></g> <g class="cl-c" style="animation-delay: 0.75s"><polygon points="17.32,0 25.98,5 17.32,10 8.66,5" fill="#5A5A63"/><polygon points="8.66,15 17.32,20 17.32,10 8.66,5" fill="#3F3F46"/><polygon points="25.98,15 17.32,20 17.32,10 25.98,5" fill="#2A2A30"/></g> <g class="cl-c" style="animation-delay: 0.18s"><polygon points="25.98,15 34.64,20 25.98,25 17.32,20" fill="#5A5A63"/><polygon points="17.32,30 25.98,35 25.98,25 17.32,20" fill="#3F3F46"/><polygon points="34.64,30 25.98,35 25.98,25 34.64,20" fill="#2A2A30"/></g> <g class="cl-c" style="animation-delay: 0.36s"><polygon points="8.66,15 17.32,20 8.66,25 0,20" fill="#5A5A63"/><polygon points="0,30 8.66,35 8.66,25 0,20" fill="#3F3F46"/><polygon points="17.32,30 8.66,35 8.66,25 17.32,20" fill="#2A2A30"/></g> <g class="cl-c" style="animation-delay: 0.93s"><polygon points="25.98,5 34.64,10 25.98,15 17.32,10" fill="#5A5A63"/><polygon points="17.32,20 25.98,25 25.98,15 17.32,10" fill="#3F3F46"/><polygon points="34.64,20 25.98,25 25.98,15 34.64,10" fill="#2A2A30"/></g> <g class="cl-c" style="animation-delay: 1.11s"><polygon points="8.66,5 17.32,10 8.66,15 0,10" fill="#5A5A63"/><polygon points="0,20 8.66,25 8.66,15 0,10" fill="#3F3F46"/><polygon points="17.32,20 8.66,25 8.66,15 17.32,10" fill="#2A2A30"/></g> <g class="cl-c" style="animation-delay: 0.54s"><polygon points="17.32,20 25.98,25 17.32,30 8.66,25" fill="#5A5A63"/><polygon points="8.66,35 17.32,40 17.32,30 8.66,25" fill="#3F3F46"/><polygon points="25.98,35 17.32,40 17.32,30 25.98,25" fill="#2A2A30"/></g> <g class="cl-amber" style="animation-delay: 1.45s, 0s"><polygon points="17.32,10 25.98,15 17.32,20 8.66,15" fill="#FCD34D"/><polygon points="8.66,25 17.32,30 17.32,20 8.66,15" fill="#F59E0B"/><polygon points="25.98,25 17.32,30 17.32,20 25.98,15" fill="#B45309"/></g> </svg>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:12px">
+        <span class="cl-name">Cubelight</span>
+        <div class="cl-bar" aria-hidden="true"><span class="cl-seg" style="animation-delay:0s"></span><span class="cl-seg" style="animation-delay:0.18s"></span><span class="cl-seg" style="animation-delay:0.36s"></span><span class="cl-seg" style="animation-delay:0.54s"></span><span class="cl-seg" style="animation-delay:0.75s"></span><span class="cl-seg" style="animation-delay:0.93s"></span><span class="cl-seg" style="animation-delay:1.11s"></span><span class="cl-seg" style="animation-delay:1.45s"></span></div>
+        <span class="cl-status" role="status">Laying the foundation…</span>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

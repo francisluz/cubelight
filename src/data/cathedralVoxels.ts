@@ -60,7 +60,7 @@ const RAINBOW_GLASS_ORDER = [
 
 /**
  * Generates the complete, deterministic, watertight 100% Vanilla Minecraft voxel model
- * of the Rainbow & Candy Pastel Cathedral across all 12 LEGO manual steps.
+ * of the Rainbow & Candy Pastel Cathedral across all 12 manual steps.
  *
  * Coordinate convention:
  * - X: -17..+17 (0 is cathedral centerline; front facade is X=-12..+12)

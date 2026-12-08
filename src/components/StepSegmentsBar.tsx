@@ -2,7 +2,7 @@ import React from 'react';
 import { Check, ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ManualStep } from '../data/manualSteps';
 
-interface LegoProgressBarProps {
+interface StepSegmentsBarProps {
   projectNumber: string;
   projectTitle: string;
   steps: ManualStep[];
@@ -12,7 +12,7 @@ interface LegoProgressBarProps {
   onOpenLibrary: () => void;
 }
 
-export const LegoProgressBar: React.FC<LegoProgressBarProps> = ({
+export const StepSegmentsBar: React.FC<StepSegmentsBarProps> = ({
   projectNumber,
   projectTitle,
   steps,
@@ -87,7 +87,7 @@ export const LegoProgressBar: React.FC<LegoProgressBarProps> = ({
           </div>
         </div>
 
-        {/* Clickable LEGO Step Segments */}
+        {/* Clickable step segments */}
         <div className={`grid ${gridColsClass} gap-1.5`}>
           {steps.map((step) => {
             const isActive = step.id === currentStepId;

@@ -1,92 +1,48 @@
-# BlockManual — Vanilla Minecraft Building System
+# Cubelight
 
-Interactive, LEGO-style step-by-step building manuals for **Vanilla Minecraft (Java & Bedrock 1.20 / 1.21+)** with real-time 3D voxel inspection, Y-layer slicing, 2D block-by-block coordinate blueprints, survival stack calculators, and JSON blueprint import/export.
+**Any Minecraft build, one step at a time.**
 
-Repository: [`francisluz/minecraft_builder`](https://github.com/francisluz/minecraft_builder)
+Cubelight turns a Minecraft build into an instruction-manual style guide you can follow together: a few clear phases, plain written steps, a 3D view with the next blocks lit amber, and a block list to gather. It works for Java and Bedrock, with no mods, and it's free.
 
-## Features
+Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
 
-- **Multi-Project Building System Library**: Switch seamlessly between built-in projects or create/import your own Vanilla JSON blueprints, with independent per-project progress saved locally.
-- **Interactive 3D Voxel Manual (`Three.js`)**:
-  - Clickable LEGO-style progress bar (`←` / `→` keys to flip steps).
-  - Full-screen 3D build mode (`F` / `Esc`) with collapsible **Phases & Steps** overlay and **Step Parts & Notes** drawer.
-  - Unlocked upward & interior camera navigation (orbit, right-drag pan, `WASD` horizontal fly, `Q` / `E` descend/ascend, and `Inside` camera preset).
-  - Y-Layer height slicer, `Focus New` / `Full Color` / `Step Only` visibility modes, and click-to-inspect block coordinates (`X`, `Y`, `Z`, and `minecraft:*` ID).
-- **2D Block-by-Block Blueprints**: Slide through any Y layer, click individual cells as you place blocks in-game, and customize the Rainbow Rose Window stained-glass rings live in 3D.
-- **Vanilla Material Calculator**: Exact block & stack (`×64`) counts computed directly from the 3D voxel model, remaining-steps filter, survival crafting tips, and one-click **Copy Shopping List**.
-- **Family Co-op Mode**: Toggle **Co-op Jobs** to highlight kid-friendly building roles and symmetry tips on every step.
+## What it does
 
-## Built-In Vanilla Projects
+- **Build**: a 3D stage that lights the current step amber and placed steps green. Ghost the rest, show one layer, or see the finished build. Phases and steps on the left, the step's blocks and checklist on the right.
+- **Phone layout**: a step card with "Done · next step", made for a second screen next to the game.
+- **Focus mode** (`F`): the stage full screen, for a laptop or tablet beside the console.
+- **Materials**: exact block, stack and shulker counts for this step, the steps left or the whole build, ticked off as you gather.
+- **Layer grid**: one Y layer at a time, square by square, tapped as you place.
+- **Import a schematic**: `.litematic`, `.schem`, `.nbt` or `.schematic`, read in the browser, split into steps, then optionally written up by AI.
+- **Editor**: paint your own build layer by layer under My manuals.
 
-| # | Project | Difficulty | Footprint (`W × D × H`) | Steps |
-| --- | --- | --- | --- | --- |
-| **01** | **Rainbow & Candy Cathedral** | Masterpiece | `37 × 55 × 54` | 12 steps (2 phases) |
-| **02** | **Cherry Blossom Treehouse** | Starter | `19 × 19 × 17` | 6 steps (2 phases) |
-| **03** | **Coral Bay Lighthouse & Cottage** | Intermediate | `23 × 25 × 29` | 8 steps (2 phases) |
-| **04** | **Concrete Deck & Japanese Garden** | Intermediate | `27 × 27 × 11` | 8 steps (2 phases) |
-| **05** | **Flagship LEGO Store & Giant Bricks** | Intermediate | `25 × 25 × 16` | 8 steps (2 phases) |
-| **06** | **Celestial Sky Observatory & Orrery** | Masterpiece | `35 × 35 × 46` | 12 steps (2 phases) |
-| **07** | **Modern Resort City** | Masterpiece | `79 × 70 × 56` | 16 steps (2 phases) |
+## Built-in builds
 
-## Local Development
+| Build | Difficulty | Size | Steps |
+| --- | --- | --- | --- |
+| Rainbow & Candy Cathedral | Masterpiece | 37 × 55 × 54 | 12 |
+| Cherry Blossom Treehouse | Starter | 19 × 19 × 17 | 6 |
+| Coral Bay Lighthouse & Cottage | Intermediate | 23 × 25 × 29 | 8 |
+| Concrete Deck & Japanese Garden | Intermediate | 27 × 27 × 11 | 8 |
+| Giant Brick Toy Shop | Intermediate | 25 × 25 × 16 | 8 |
+| Celestial Sky Observatory & Orrery | Masterpiece | 35 × 35 × 46 | 12 |
+| Modern Resort City | Masterpiece | 79 × 70 × 56 | 16 |
 
-```bash
-npm install
-npm run dev
-```
-
-Open `http://localhost:3000`.
-
-### Production Build & Type Check
+## Run it locally
 
 ```bash
-npm run lint
-npm run build
+bun install        # or npm install
+cp .env.example .env   # then put your Gemini key in .env
+bun run dev        # http://localhost:3000
 ```
 
-## Authoring & Sharing Custom JSON Blueprints
-
-From the **Projects** tab, click **New Project** to start from a Vanilla template or **Export JSON** on any project to inspect the blueprint format:
-
-```json
-{
-  "id": "my-custom-build",
-  "title": "Meadow Tea Gazebo",
-  "tagline": "Custom Vanilla Minecraft blueprint.",
-  "difficulty": "Starter",
-  "estimatedTime": "30 min",
-  "steps": [
-    {
-      "id": 1,
-      "phase": 1,
-      "stageNumber": 1,
-      "shortLabel": "Foundation",
-      "title": "Lay the Quartz Platform",
-      "subtitle": "Clear a flat plot and set the base.",
-      "kidJob": "Fill the pastel floor pattern.",
-      "symmetryTip": "Start from center X = 0, Z = 0.",
-      "instructions": [
-        { "title": "Base platform", "detail": "Place Smooth Quartz rim.", "coords": "X -4..+4, Z -4..+4, Y 1" }
-      ]
-    }
-  ],
-  "voxels": [
-    { "x": 0, "y": 1, "z": 0, "blockId": "smooth_quartz", "stepId": 1, "label": "Center Block" }
-  ]
-}
-```
-
-Use **Import JSON** in the **Projects** tab to load any `.json` blueprint directly into the 3D manual, 2D slicer, and material calculator.
-
-## Publishing to GitHub (`francisluz/minecraft_builder`)
-
-After exporting/downloading this project locally, push it to your GitHub repository:
+The AI features need `GEMINI_API_KEY` in `.env`. Everything else works without it.
 
 ```bash
-git init
-git branch -M main
-git add .
-git commit -m "Initial commit: BlockManual Vanilla Minecraft Building System"
-git remote add origin https://github.com/francisluz/minecraft_builder.git
-git push -u origin main
+bun run lint    # type check
+bun run build   # static bundle in dist/
 ```
+
+## Licence
+
+To be decided.

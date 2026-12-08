@@ -2,7 +2,7 @@ import type { Voxel } from '../cathedralVoxels';
 import type { ManualStep } from '../manualSteps';
 import type { BuildProject } from '../../types/project';
 
-function buildLegoStoreVoxels(): Voxel[] {
+function buildToyShopVoxels(): Voxel[] {
   const map = new Map<string, Voxel>();
   const set = (x: number, y: number, z: number, blockId: string, stepId: number, label?: string) => {
     map.set(`${x},${y},${z}`, { x, y, z, blockId, stepId, label });
@@ -54,7 +54,7 @@ function buildLegoStoreVoxels(): Voxel[] {
   }
 
   // =========================================================================
-  // STEP 2: Bright Yellow Flagship Walls & Panoramic Showcase Windows (Y = 2..7)
+  // STEP 2: Bright Yellow Toy Shop Walls & Panoramic Showcase Windows (Y = 2..7)
   // =========================================================================
   for (let y = 2; y <= 7; y++) {
     for (let x = -9; x <= 9; x++) {
@@ -81,7 +81,7 @@ function buildLegoStoreVoxels(): Voxel[] {
           // Signature bright red & white upper header band wrapping the whole store
           set(x, y, z, (x + z) % 4 === 0 ? 'white_concrete' : 'red_concrete', 2, 'Storefront Header Band');
         } else if (isCorner) {
-          set(x, y, z, y === 2 ? 'gray_concrete' : 'yellow_concrete', 2, 'Flagship Corner Pier');
+          set(x, y, z, y === 2 ? 'gray_concrete' : 'yellow_concrete', 2, 'Toy Shop Corner Pier');
         } else if (isFrontWindow || isSideWindow) {
           set(x, y, z, 'clear_glass', 2, 'Panoramic Showcase Window');
         } else if (z === -6 && Math.abs(x) === 3 && y <= 6) {
@@ -91,16 +91,16 @@ function buildLegoStoreVoxels(): Voxel[] {
         } else if (y === 2) {
           set(x, y, z, 'gray_concrete', 2, 'Exterior Kick Plate');
         } else {
-          set(x, y, z, 'yellow_concrete', 2, 'Yellow Flagship Wall');
+          set(x, y, z, 'yellow_concrete', 2, 'Yellow Toy Shop Wall');
         }
       }
     }
   }
 
   // =========================================================================
-  // STEP 3: Iconic Rainbow Pick-a-Brick Wall & Boxed Set Shelving (Y = 2..6)
+  // STEP 3: Iconic Rainbow Brick Bar Wall & Boxed Set Shelving (Y = 2..6)
   // =========================================================================
-  // Rear Rainbow Pick-a-Brick Wall (Z = 8, X = -7..+7, Y = 2..6)
+  // Rear Rainbow Brick Bar Wall (Z = 8, X = -7..+7, Y = 2..6)
   const pickColors = [
     'red_concrete',
     'orange_wool',
@@ -112,14 +112,14 @@ function buildLegoStoreVoxels(): Voxel[] {
     'pink_concrete',
   ];
   for (let x = -8; x <= 8; x++) {
-    set(x, 2, 8, 'white_concrete', 3, 'Pick-a-Brick Base Cabinet');
-    set(x, 6, 8, x % 2 === 0 ? 'glowstone' : 'white_concrete', 3, 'Pick-a-Brick Light Valance');
+    set(x, 2, 8, 'white_concrete', 3, 'Brick Bar Base Cabinet');
+    set(x, 6, 8, x % 2 === 0 ? 'glowstone' : 'white_concrete', 3, 'Brick Bar Light Valance');
     for (let y = 3; y <= 5; y++) {
       if (x === -8 || x === 8 || x === 0) {
-        set(x, y, 8, 'white_concrete', 3, 'Pick-a-Brick Divider');
+        set(x, y, 8, 'white_concrete', 3, 'Brick Bar Divider');
       } else {
         const idx = Math.abs(x + 7) % pickColors.length;
-        set(x, y, 8, pickColors[idx], 3, 'Pick-a-Brick Color Bin');
+        set(x, y, 8, pickColors[idx], 3, 'Brick Bar Color Bin');
       }
     }
   }
@@ -131,18 +131,18 @@ function buildLegoStoreVoxels(): Voxel[] {
       set(sx, 2, z, 'white_concrete', 3, 'Retail Shelf Base');
       set(sx, 4, z, 'white_concrete', 3, 'Retail Shelf Tier');
       const box = boxColors[Math.abs(z + sx) % boxColors.length];
-      set(sx, 3, z, z % 3 === 0 ? 'white_concrete' : box, 3, 'Boxed LEGO Set');
+      set(sx, 3, z, z % 3 === 0 ? 'white_concrete' : box, 3, 'Boxed Toy Set');
       set(sx, 5, z, z % 2 === 0 ? box : 'clear_glass', 3, 'Display Case Box');
     }
   }
 
   // =========================================================================
-  // STEP 4: Build-a-Minifigure Tables, Checkout & Window Displays (Y = 2..5)
+  // STEP 4: Build-a-Figure Tables, Checkout & Window Displays (Y = 2..5)
   // =========================================================================
   // Left Build Play Table (Blue Brick Table at X = -5..-3, Z = 1..3)
   for (let x = -5; x <= -3; x++) {
     for (let z = 1; z <= 3; z++) {
-      set(x, 2, z, 'blue_concrete', 4, 'Build-a-Minifigure Table');
+      set(x, 2, z, 'blue_concrete', 4, 'Build-a-Figure Table');
       if (x === -4 && z === 2) {
         set(x, 3, z, 'yellow_concrete', 4, 'Center Brick Bin');
       }
@@ -241,7 +241,7 @@ function buildLegoStoreVoxels(): Voxel[] {
       if (isBorder) {
         set(x, y, -7, y === 13 || y === 8 ? 'white_concrete' : 'yellow_concrete', 6, 'Marquee Border Frame');
       } else {
-        set(x, y, -7, 'red_concrete', 6, 'Flagship Red Marquee');
+        set(x, y, -7, 'red_concrete', 6, 'Toy Shop Red Marquee');
       }
       // Solid rear structural backing at Z = -6
       set(x, y, -6, 'red_concrete', 6, 'Marquee Structural Backing');
@@ -272,9 +272,9 @@ function buildLegoStoreVoxels(): Voxel[] {
   }
 
   // =========================================================================
-  // STEP 7: Giant Stackable 2×4 LEGO Bricks Roof Sculpture (Y = 9..16)
+  // STEP 7: Giant Stackable 2×4 Toy Bricks Roof Sculpture (Y = 9..16)
   // =========================================================================
-  // Helper to stamp an authentic oversized 2x4 LEGO brick (8 long × 4 wide × 3 tall + 8 studs on top!)
+  // Helper to stamp an authentic oversized 2x4 toy brick (8 long × 4 wide × 3 tall + 8 studs on top!)
   const stampGiantBrick = (
     x0: number,
     y0: number,
@@ -291,7 +291,7 @@ function buildLegoStoreVoxels(): Voxel[] {
         }
       }
     }
-    // 2 rows × 4 columns of raised LEGO studs on top (at y0 + 3)
+    // 2 rows × 4 columns of raised studs on top (at y0 + 3)
     for (let sx = 0; sx < lengthX; sx += 2) {
       for (let sz = 0; sz < widthZ; sz += 2) {
         set(x0 + sx, y0 + 3, z0 + sz, colorId, 7, `${brickLabel} Stud`);
@@ -309,34 +309,34 @@ function buildLegoStoreVoxels(): Voxel[] {
   stampGiantBrick(-4, 12, 0, 8, 4, 'yellow_concrete', 'Giant Yellow 2×4 Brick');
 
   // =========================================================================
-  // STEP 8: Giant Sidewalk Minifigure Statue, Street Lamps & Planters (Y = 1..9)
+  // STEP 8: Giant Sidewalk Toy Figure Statue, Street Lamps & Planters (Y = 1..9)
   // =========================================================================
-  // Giant Brick-Built Minifigure Greeter Statue on the right plaza (X = 6..8, Z = -9)
+  // Giant Brick-Built Toy Figure Greeter Statue on the right plaza (X = 6..8, Z = -9)
   // Feet & Blue Legs (Y = 1..3)
-  set(6, 1, -9, 'blue_concrete', 8, 'Minifigure Foot');
-  set(8, 1, -9, 'blue_concrete', 8, 'Minifigure Foot');
-  set(6, 2, -9, 'blue_concrete', 8, 'Minifigure Leg');
-  set(8, 2, -9, 'blue_concrete', 8, 'Minifigure Leg');
+  set(6, 1, -9, 'blue_concrete', 8, 'Toy Figure Foot');
+  set(8, 1, -9, 'blue_concrete', 8, 'Toy Figure Foot');
+  set(6, 2, -9, 'blue_concrete', 8, 'Toy Figure Leg');
+  set(8, 2, -9, 'blue_concrete', 8, 'Toy Figure Leg');
   for (let x = 6; x <= 8; x++) {
-    set(x, 3, -9, 'blue_concrete', 8, 'Minifigure Hips');
+    set(x, 3, -9, 'blue_concrete', 8, 'Toy Figure Hips');
   }
   // Red Torso & Waving Yellow Hands (Y = 4..6)
   for (let x = 6; x <= 8; x++) {
     for (let y = 4; y <= 6; y++) {
-      set(x, y, -9, 'red_concrete', 8, 'Minifigure Torso');
+      set(x, y, -9, 'red_concrete', 8, 'Toy Figure Torso');
     }
   }
   // Left & Right Arms + Waving Hand
-  set(5, 6, -9, 'red_concrete', 8, 'Minifigure Arm');
-  set(5, 7, -9, 'yellow_concrete', 8, 'Waving Minifigure Hand');
-  set(9, 5, -9, 'red_concrete', 8, 'Minifigure Arm');
-  set(9, 4, -9, 'yellow_concrete', 8, 'Minifigure Hand');
-  // Yellow Minifigure Head & Iconic Top Stud (Y = 7..9)
+  set(5, 6, -9, 'red_concrete', 8, 'Toy Figure Arm');
+  set(5, 7, -9, 'yellow_concrete', 8, 'Waving Toy Figure Hand');
+  set(9, 5, -9, 'red_concrete', 8, 'Toy Figure Arm');
+  set(9, 4, -9, 'yellow_concrete', 8, 'Toy Figure Hand');
+  // Yellow Toy Figure Head & Iconic Top Stud (Y = 7..9)
   for (let x = 6; x <= 8; x++) {
-    set(x, 7, -9, 'yellow_concrete', 8, 'Minifigure Head');
-    set(x, 8, -9, x === 7 ? 'yellow_concrete' : 'yellow_concrete', 8, 'Minifigure Head');
+    set(x, 7, -9, 'yellow_concrete', 8, 'Toy Figure Head');
+    set(x, 8, -9, x === 7 ? 'yellow_concrete' : 'yellow_concrete', 8, 'Toy Figure Head');
   }
-  set(7, 9, -9, 'yellow_concrete', 8, 'Minifigure Head Stud');
+  set(7, 9, -9, 'yellow_concrete', 8, 'Toy Figure Head Stud');
 
   // Sidewalk Street Lamps flanking the plaza (-10, -9) and (+11, -9)
   for (const lx of [-10, 11]) {
@@ -365,7 +365,7 @@ function buildLegoStoreVoxels(): Voxel[] {
   return Array.from(map.values());
 }
 
-const LEGO_STORE_STEPS: ManualStep[] = [
+const TOY_SHOP_STEPS: ManualStep[] = [
   {
     id: 1,
     phase: 1,
@@ -398,7 +398,7 @@ const LEGO_STORE_STEPS: ManualStep[] = [
     phase: 1,
     stageNumber: 2,
     shortLabel: 'Yellow Walls',
-    title: 'Bright Yellow Flagship Walls & Showcase Windows',
+    title: 'Bright Yellow Toy Shop Walls & Showcase Windows',
     subtitle: 'Raise glossy Yellow Concrete walls wrapped in a Red-and-White header band with wide floor-to-ceiling Clear Glass storefront windows.',
     dimensions: '19 × 16 blocks · Y 2–7',
     yRange: [2, 7],
@@ -424,16 +424,16 @@ const LEGO_STORE_STEPS: ManualStep[] = [
     id: 3,
     phase: 1,
     stageNumber: 3,
-    shortLabel: 'Pick-a-Brick',
-    title: 'Rainbow Pick-a-Brick Wall & Boxed Set Shelving',
-    subtitle: 'Stock the iconic back-wall Rainbow Pick-a-Brick color bins with Glowstone header lights and fill both side walls with colorful boxed sets.',
+    shortLabel: 'Brick Bar',
+    title: 'Rainbow Brick Bar Wall & Boxed Set Shelving',
+    subtitle: 'Stock the iconic back-wall Rainbow Brick Bar color bins with Glowstone header lights and fill both side walls with colorful boxed sets.',
     dimensions: '17 × 11 blocks · Y 2–6',
     yRange: [2, 6],
     cameraPos: [0, 5.5, -5],
     cameraTarget: [0, 4, 8],
     instructions: [
       {
-        title: 'Build the Rainbow Pick-a-Brick wall along Z = 8',
+        title: 'Build the Rainbow Brick Bar wall along Z = 8',
         detail: 'Set a White Concrete cabinet base at Y = 2, stack vertical columns of Red, Orange, Yellow, Lime, Light Blue, Blue, Purple, and Pink blocks across Y = 3–5, and cap Y = 6 with Glowstone uplights.',
         coords: 'X -8..+8, Z 8, Y 2–6',
       },
@@ -443,7 +443,7 @@ const LEGO_STORE_STEPS: ManualStep[] = [
         coords: 'X ±8, Z -2..+6, Y 2–5',
       },
     ],
-    kidJob: 'Favorite job in the whole build: let your 6-year-old pick the rainbow color order for every Pick-a-Brick column!',
+    kidJob: 'Favorite job in the whole build: let your 6-year-old pick the rainbow color order for every Brick Bar column!',
     symmetryTip: 'Use the Inside camera preset or press W/S/A/D to walk straight inside the showroom while stocking the shelves.',
     blueprintId: 'showroom',
   },
@@ -452,7 +452,7 @@ const LEGO_STORE_STEPS: ManualStep[] = [
     phase: 1,
     stageNumber: 4,
     shortLabel: 'Play Tables',
-    title: 'Build-a-Minifigure Tables, Checkout & Window Models',
+    title: 'Build-a-Figure Tables, Checkout & Window Models',
     subtitle: 'Furnish the showroom with Blue & Red play tables, kids stools, a checkout counter, a mini display Castle, and a green Brick Dragon.',
     dimensions: '15 × 10 blocks · Y 2–5',
     yRange: [2, 5],
@@ -471,7 +471,7 @@ const LEGO_STORE_STEPS: ManualStep[] = [
       },
     ],
     kidJob: 'Let them invent their own window display sculptures—a green Brick Dragon, a mini rocket, or a pastel castle!',
-    symmetryTip: 'Keep the center Yellow aisle (X = -1..+1) completely clear from the front door straight back to the Pick-a-Brick wall.',
+    symmetryTip: 'Keep the center Yellow aisle (X = -1..+1) completely clear from the front door straight back to the Brick Bar wall.',
     blueprintId: 'showroom',
   },
   {
@@ -507,7 +507,7 @@ const LEGO_STORE_STEPS: ManualStep[] = [
     stageNumber: 6,
     shortLabel: 'Logo Marquee',
     title: 'Iconic Red & Yellow Brick Storefront Marquee',
-    subtitle: 'Mount a bold square Red flagship marquee above the front awning framed in White & Yellow with glowing pixel-brick emblem lettering.',
+    subtitle: 'Mount a bold square Red toy shop marquee above the front awning framed in White & Yellow with glowing pixel-brick emblem lettering.',
     dimensions: '11 × 3 blocks · Y 8–13',
     yRange: [8, 13],
     cameraPos: [0, 12, -20],
@@ -533,8 +533,8 @@ const LEGO_STORE_STEPS: ManualStep[] = [
     phase: 2,
     stageNumber: 7,
     shortLabel: 'Giant Bricks',
-    title: 'Giant Stackable 2×4 LEGO Bricks Roof Sculpture',
-    subtitle: 'Top the flagship roof with three giant 8×4 studded LEGO bricks stacked together in classic primary Blue, Lime Green, and bright Yellow!',
+    title: 'Giant Stackable 2×4 Toy Bricks Roof Sculpture',
+    subtitle: 'Top the toy shop roof with three giant 8×4 studded toy bricks stacked together in classic primary Blue, Lime Green, and bright Yellow!',
     dimensions: '17 × 8 blocks · Y 9–15',
     yRange: [9, 15],
     cameraPos: [-18, 19, -15],
@@ -552,23 +552,23 @@ const LEGO_STORE_STEPS: ManualStep[] = [
       },
     ],
     kidJob: 'Let them place every single raised stud on top of the giant Blue, Green, and Yellow rooftop bricks—or swap colors to their favorites!',
-    symmetryTip: 'Place studs on every other block (2 rows of 4) so the giant bricks immediately read as authentic 2×4 LEGO pieces.',
+    symmetryTip: 'Place studs on every other block (2 rows of 4) so the giant bricks immediately read as classic 2×4 toy bricks.',
     blueprintId: 'roof',
   },
   {
     id: 8,
     phase: 2,
     stageNumber: 8,
-    shortLabel: 'Minifigure',
-    title: 'Giant Sidewalk Minifigure Statue, Lamps & Planters',
-    subtitle: 'Welcome shoppers with a waving brick-built Minifigure greeter on the front plaza, glowing sidewalk street lamps, a brick bench, and flower planters.',
+    shortLabel: 'Toy Figure',
+    title: 'Giant Sidewalk Toy Figure Statue, Lamps & Planters',
+    subtitle: 'Welcome shoppers with a waving brick-built Toy Figure greeter on the front plaza, glowing sidewalk street lamps, a brick bench, and flower planters.',
     dimensions: '23 × 5 blocks · Y 1–9',
     yRange: [1, 9],
     cameraPos: [14, 10, -21],
     cameraTarget: [3, 5, -7],
     instructions: [
       {
-        title: 'Build the Giant Waving Minifigure Greeter',
+        title: 'Build the Giant Waving Toy Figure Greeter',
         detail: 'Stand Blue Concrete legs at X = 6..8, Z = -9 (Y 1–3), Red Concrete torso & arms (Y 4–6) with a waving Yellow hand at (5, 7, -9), and a classic 3×2 Yellow head crowned with a top stud at (7, 9, -9).',
         coords: 'X 5..9, Z -9, Y 1–9',
       },
@@ -578,19 +578,19 @@ const LEGO_STORE_STEPS: ManualStep[] = [
         coords: 'Front Plaza Z -9..-6, Y 1–7',
       },
     ],
-    kidJob: 'Grand finale: let your 6-year-old build the waving Minifigure greeter statue and pick its shirt and pants colors!',
-    symmetryTip: 'Use the Front camera preset to admire the full flagship storefront, giant rooftop bricks, and waving Minifigure together.',
+    kidJob: 'Grand finale: let your 6-year-old build the waving Toy Figure greeter statue and pick its shirt and pants colors!',
+    symmetryTip: 'Use the Front camera preset to admire the full toy shop storefront, giant rooftop bricks, and waving Toy Figure together.',
     blueprintId: 'showroom',
   },
 ];
 
-export const LEGO_STORE_PROJECT: BuildProject = {
-  id: 'lego-flagship-store',
+export const TOY_SHOP_PROJECT: BuildProject = {
+  id: 'giant-brick-toy-shop',
   projectNumber: '05',
-  title: 'Flagship LEGO Store & Giant Bricks',
-  shortTitle: 'LEGO Store',
+  title: 'Giant Brick Toy Shop',
+  shortTitle: 'Toy Shop',
   tagline:
-    'A bright yellow flagship LEGO store packed with a Rainbow Pick-a-Brick wall, Build-a-Minifigure play tables, window dragon & castle displays, stacked giant 2×4 rooftop bricks, and a waving sidewalk Minifigure statue.',
+    'A bright yellow corner toy shop packed with a Rainbow Brick Bar wall, Build-a-Figure play tables, window dragon & castle displays, stacked giant 2×4 rooftop bricks, and a waving sidewalk Toy Figure statue.',
   difficulty: 'Intermediate',
   mcVersion: 'Vanilla 1.20+',
   estimatedTime: '60–75 min · Family Favorite',
@@ -605,23 +605,23 @@ export const LEGO_STORE_PROJECT: BuildProject = {
     'white_concrete',
   ],
   phases: [
-    { id: 1, title: 'Phase 1 · Plaza, Storefront & Pick-a-Brick', stageRange: 'Steps 1–4' },
-    { id: 2, title: 'Phase 2 · Marquee, Giant Bricks & Minifigure', stageRange: 'Steps 5–8' },
+    { id: 1, title: 'Phase 1 · Plaza, Storefront & Brick Bar', stageRange: 'Steps 1–4' },
+    { id: 2, title: 'Phase 2 · Marquee, Giant Bricks & Toy Figure', stageRange: 'Steps 5–8' },
   ],
-  steps: LEGO_STORE_STEPS,
+  steps: TOY_SHOP_STEPS,
   cameraPresets: [
     { key: 'front', label: 'Front', pos: [-19, 14, -22], target: [0, 6, -1] },
     { key: 'inside', label: 'Inside', pos: [0, 4.5, -5], target: [0, 4.2, 7] },
     { key: 'roof', label: 'Giant Bricks', pos: [-16, 20, -14], target: [0, 12, 1] },
-    { key: 'statue', label: 'Minifigure', pos: [14, 9, -19], target: [6, 5, -8] },
+    { key: 'statue', label: 'Toy Figure', pos: [14, 9, -19], target: [6, 5, -8] },
     { key: 'top', label: 'Top', pos: [0, 38, -2], target: [0, 6, 0] },
   ],
   blueprints: [
     {
       id: 'showroom',
       label: 'Showroom & Plaza Plan',
-      title: 'LEGO Store Showroom, Pick-a-Brick & Plaza Plan',
-      subtitle: 'Slide from Y = 0 (Street & Plaza) through Y = 2–5 (Play Tables, Window Displays & Rainbow Pick-a-Brick Wall).',
+      title: 'Toy Shop Showroom, Brick Bar & Plaza Plan',
+      subtitle: 'Slide from Y = 0 (Street & Plaza) through Y = 2–5 (Play Tables, Window Displays & Rainbow Brick Bar Wall).',
       mode: 'top-down',
       xRange: [-11, 11],
       zRange: [-11, 9],
@@ -636,9 +636,9 @@ export const LEGO_STORE_PROJECT: BuildProject = {
           : y === 2
           ? 'Play Tables, Checkout & Window Pedestals'
           : y <= 5
-          ? 'Rainbow Pick-a-Brick Wall, Shelving & Window Models'
+          ? 'Rainbow Brick Bar Wall, Shelving & Window Models'
           : y === 6
-          ? 'Front Awning, Showcase Headers & Minifigure Torso'
+          ? 'Front Awning, Showcase Headers & Toy Figure Torso'
           : 'Red & White Header Fascia & Ceiling Deck',
     },
     {
@@ -664,14 +664,13 @@ export const LEGO_STORE_PROJECT: BuildProject = {
           : 'Top Yellow 2×4 Brick Studs',
     },
   ],
-  referenceSheets: [],
   vanillaCorrections: [
     {
-      draftText: 'Round LEGO Studs on Giant Bricks',
+      draftText: 'Round Studs on Giant Bricks',
       issue: 'Minecraft blocks are square, so smooth circular studs do not exist in Vanilla.',
-      vanillaFix: '1×1 Concrete full blocks (or matching Carpet/Buttons/Player Heads) spaced on a 2×4 grid read instantly as iconic LEGO studs',
-      whereUsed: 'Step 7 Giant Rooftop 2×4 Bricks & Step 8 Minifigure Head',
+      vanillaFix: '1×1 Concrete full blocks (or matching Carpet/Buttons/Player Heads) spaced on a 2×4 grid read instantly as toy-brick studs',
+      whereUsed: 'Step 7 Giant Rooftop 2×4 Bricks & Step 8 Toy Figure Head',
     },
   ],
-  buildVoxels: () => buildLegoStoreVoxels(),
+  buildVoxels: () => buildToyShopVoxels(),
 };

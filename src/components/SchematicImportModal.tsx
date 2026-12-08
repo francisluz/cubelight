@@ -110,7 +110,7 @@ export const SchematicImportModal: React.FC<SchematicImportModalProps> = ({
     if (!file) return;
     const lower = file.name.toLowerCase();
     if (lower.endsWith('.json')) {
-      setError('For Blockplan .json files, use the "Import JSON" option or upload a Minecraft .litematic / .schem / .nbt / .schematic file here.');
+      setError('For Cubelight .json files, use the "Import JSON" option or upload a Minecraft .litematic / .schem / .nbt / .schematic file here.');
       return;
     }
     const buf = await file.arrayBuffer();
@@ -500,7 +500,7 @@ export const SchematicImportModal: React.FC<SchematicImportModalProps> = ({
                       [
                         {
                           id: 'survival',
-                          label: 'LEGO Survival Manual',
+                          label: 'Survival manual',
                           desc: 'Balanced build phases, exact block callouts & alignment tips.',
                         },
                         {
@@ -542,7 +542,7 @@ export const SchematicImportModal: React.FC<SchematicImportModalProps> = ({
                       <span>Generate Step-by-Step Text Instructions with AI</span>
                     </p>
                     <p className="text-xs text-[#4B5563] dark:text-[#B4B4BC] mt-1 leading-relaxed">
-                      Analyzes each sliced Y-band, exact X/Y/Z coordinate bounds, and material quantities to write real LEGO-style build phases, checklists, and alignment tips.
+                      Analyzes each sliced Y-band, exact X/Y/Z coordinate bounds, and material quantities to write instruction-manual style build phases, checklists, and alignment tips.
                     </p>
                   </div>
                   <button

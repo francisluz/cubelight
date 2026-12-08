@@ -1,7 +1,7 @@
 {
-  "name": "react-example",
+  "name": "cubelight",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
@@ -12,6 +12,9 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@google/genai": "^3.8.0",
     "@tailwindcss/vite": "^4.3.3",
     "@types/three": "^0.187.0",
@@ -35,5 +38,6 @@
     "tsx": "^4.21.0",
     "typescript": "^7.0.2",
     "@types/express": "^4.17.21"
-  }
+  },
+  "description": "Any Minecraft build, one step at a time."
 }

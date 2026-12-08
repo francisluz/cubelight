@@ -11,6 +11,8 @@ import {
   X,
 } from 'lucide-react';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { CubelightMarkSmall } from './components/brand/CubelightMark';
+import { Disclaimer } from './components/brand/Disclaimer';
 import {
   VoxelStage3D,
   type ViewportCameraHandle,
@@ -42,9 +44,10 @@ import type {
 type AppScreen = 'workspace' | 'library' | 'overview' | 'materials' | 'blueprints' | 'editor';
 type ThemeMode = 'dark' | 'light';
 
+const STORAGE_KEY = 'cubelight-state-v1';
 const STORAGE_KEY_V2 = 'blockmanual-system-v2';
 const LEGACY_STORAGE_KEY_V1 = 'rainbow-cathedral-manual-v1';
-const THEME_STORAGE_KEY = 'blockplan-theme';
+const THEME_STORAGE_KEY = 'cubelight-theme';
 
 const DEFAULT_ROSE_OVERRIDES: RoseOverrides = {
   inner: 'pink_glass',
@@ -81,7 +84,7 @@ function loadInitialTheme(): ThemeMode {
 
 function loadSystemState(): SavedSystemState {
   try {
-    const rawV2 = localStorage.getItem(STORAGE_KEY_V2);
+    const rawV2 = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem(STORAGE_KEY_V2);
     if (rawV2) {
       const parsed = JSON.parse(rawV2) as Partial<SavedSystemState>;
       return {
@@ -124,20 +127,6 @@ function loadSystemState(): SavedSystemState {
     customProjects: [],
   };
 }
-
-/** Crisp amber isometric cube brand mark matching Blockplan identity */
-const BlockplanLogoMark: React.FC = () => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="shrink-0">
-    <path
-      d="M12 2.5L20.5 7.4V16.6L12 21.5L3.5 16.6V7.4L12 2.5Z"
-      stroke="#F59E0B"
-      strokeWidth="2"
-      strokeLinejoin="round"
-    />
-    <path d="M12 12L20.5 7.4M12 12L3.5 7.4M12 12V21.5" stroke="#F59E0B" strokeWidth="1.8" />
-    <path d="M12 2.5L20.5 7.4L12 12L3.5 7.4L12 2.5Z" fill="#F59E0B" fillOpacity="0.22" />
-  </svg>
-);
 
 export default function App() {
   const initial = useMemo(() => loadSystemState(), []);
@@ -229,7 +218,7 @@ export default function App() {
         progressByProject,
         customProjects,
       };
-      localStorage.setItem(STORAGE_KEY_V2, JSON.stringify(payload));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
       // Ignore storage quota errors
     }
@@ -312,7 +301,7 @@ export default function App() {
     setHighlightedBlockId(null);
   }, [activeProject.steps, currentStep.id, updateActiveProgress]);
 
-  // Global Blockplan Keyboard Shortcuts:
+  // Global keyboard shortcuts:
   // F (Focus Mode), Left/Right (Prev/Next Step), Space (Complete & Advance),
   // H (Hide UI), L (Layer View), 1/2/3 (Front/Side/Top), Esc (Return to Workspace)
   useEffect(() => {
@@ -534,20 +523,20 @@ export default function App() {
       } flex flex-col studio-backdrop text-[#18181B] dark:text-[#F4F4F5]`}
     >
       {/* ================================================================= */}
-      {/* BLOCKPLAN COMPACT TOP TOOLBAR (Matches Mockup Header Bar)         */}
+      {/* Top bar                                                           */}
       {/* ================================================================= */}
       {!uiHidden && (
         <header className="frosted-panel sticky top-0 z-30 h-12 shrink-0 bg-white/76 dark:bg-[#141416]/76 border-b border-black/10 dark:border-white/[0.09] px-3 sm:px-4 flex items-center justify-between gap-2.5">
-          {/* Left: BLOCKPLAN Brand Mark + Breadcrumb */}
+          {/* Left: mark + breadcrumb */}
           <div className="flex items-center gap-2 min-w-0 shrink">
             <button
               type="button"
               onClick={() => setActiveScreen('workspace')}
               className="flex items-center gap-2 shrink-0 group focus:outline-none"
             >
-              <BlockplanLogoMark />
-              <span className="font-display text-sm font-bold tracking-wider uppercase text-[#18181B] dark:text-[#F4F4F5] group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
-                Blockplan
+              <CubelightMarkSmall size={22} />
+              <span className="font-display text-[17px] font-bold tracking-[-0.03em] text-[#18181B] dark:text-[#F4F4F5] group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
+                Cubelight
               </span>
             </button>
 
@@ -574,7 +563,7 @@ export default function App() {
 
           {/* Center: Chronological Build Workflow Navigation */}
           <nav
-            aria-label="Blockplan views"
+            aria-label="Views"
             className="flex items-center gap-0.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             {(
@@ -700,7 +689,7 @@ export default function App() {
           isWorkspaceScreen ? 'overflow-hidden' : ''
         }`}
       >
-        <ErrorBoundary fallbackTitle="Blockplan Workspace Error">
+        <ErrorBoundary fallbackTitle="Something went wrong">
           {activeScreen === 'workspace' && (
             <div className="relative flex-1 flex min-h-0 w-full overflow-hidden">
               {/* LEFT SIDEBAR (Desktop Resizable & Collapsible) */}
@@ -903,6 +892,11 @@ export default function App() {
               onDeleteCustomProject={handleDeleteCustomProject}
             />
           )}
+          {activeScreen !== 'workspace' && (
+            <footer className="px-6 py-5 border-t border-line">
+              <Disclaimer />
+            </footer>
+          )}
 
           {activeScreen === 'overview' && (
             <BuildOverviewView
@@ -973,7 +967,7 @@ export default function App() {
           >
             <div className="px-5 py-3.5 border-b border-black/8 dark:border-white/10 flex items-center justify-between">
               <h2 className="font-display text-base font-bold text-[#18181B] dark:text-[#F4F4F5]">
-                Blockplan Keyboard Shortcuts
+                Keyboard shortcuts
               </h2>
               <button
                 type="button"

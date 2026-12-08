@@ -138,7 +138,7 @@ export const BuildEditorView: React.FC<BuildEditorViewProps> = ({
               : tplId === 'pastel-pavilion'
               ? 'Custom Garden Pavilion'
               : 'Custom Courtyard Plot',
-            'Created in Blockplan Build Editor.',
+            'Created in the Cubelight editor.',
             'Starter'
           );
     setDraft(next);
@@ -239,7 +239,7 @@ export const BuildEditorView: React.FC<BuildEditorViewProps> = ({
       <div className="rounded-xl frosted-panel border border-black/10 dark:border-white/[0.09] bg-white/76 dark:bg-[#161618]/74 p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="text-[11px] font-mono font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-            Blockplan Studio
+            Cubelight editor
           </div>
           <h1 className="font-display text-2xl font-bold text-[#18181B] dark:text-[#F4F4F5] mt-0.5">
             Build Manual Editor

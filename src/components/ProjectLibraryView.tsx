@@ -236,7 +236,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-2xl">
             <div className="text-[11px] font-mono font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-              Blockplan Build Catalog · Vanilla 1.20 / 1.21+
+              Cubelight library · Vanilla 1.20 / 1.21+
             </div>
             <h1 className="font-display text-2xl font-bold text-[#18181B] dark:text-[#F4F4F5] tracking-tight mt-1">
               Build Library &amp; My Projects
