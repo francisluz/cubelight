@@ -36,5 +36,7 @@
     "tsx": "^4.21.0",
     "typescript": "^7.0.2"
   },
-  "description": "Any Minecraft build, one step at a time."
+  "description": "Any Minecraft build, one step at a time.",
+  "license": "MIT",
+  "homepage": "https://entry.fyi/cubelight/apps/cubelight"
 }

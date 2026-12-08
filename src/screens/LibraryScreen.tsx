@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MoreHorizontal, Moon, Plus, Search, Sparkles, Sun, Upload } from 'lucide-react';
 import { openKeyDialog } from '../lib/ownKey';
+import { LANDING_URL } from '../lib/links';
 import { TopBar } from '../components/shell/TopBar';
 import { Disclaimer } from '../components/brand/Disclaimer';
 import { IsoThumb } from '../components/IsoThumb';
@@ -204,7 +205,12 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
               </div>
               <p className="m-0 text-[12px] leading-[1.5] text-faint">Every build works on Java and Bedrock, with no mods.</p>
             </div>
-            <Disclaimer className="mt-auto px-2.5" />
+            <div className="mt-auto flex flex-col gap-2 px-2.5">
+              <a href={LANDING_URL} target="_blank" rel="noopener" className="text-[12px] text-muted hover:text-ink">
+                About Cubelight
+              </a>
+              <Disclaimer />
+            </div>
           </aside>
         )}
 
@@ -297,7 +303,14 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
                 : 'No builds match.'}
             </p>
           )}
-          {phone && <Disclaimer className="mt-10" />}
+          {phone && (
+            <div className="mt-10 flex flex-col gap-2">
+              <a href={LANDING_URL} target="_blank" rel="noopener" className="text-[12px] text-muted">
+                About Cubelight
+              </a>
+              <Disclaimer />
+            </div>
+          )}
         </main>
       </div>
     </div>
