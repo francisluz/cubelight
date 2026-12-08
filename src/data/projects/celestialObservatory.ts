@@ -1024,7 +1024,6 @@ export const CELESTIAL_OBSERVATORY_PROJECT: BuildProject = {
           : '3D Golden Armillary Sphere & Zenith Star',
     },
   ],
-  referenceSheets: [],
   vanillaCorrections: [
     {
       draftText: 'Brass & Copper Observatory Rings',

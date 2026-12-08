@@ -543,7 +543,6 @@ export const CORAL_LIGHTHOUSE_PROJECT: BuildProject = {
           : 'Oxidized Copper Dome',
     },
   ],
-  referenceSheets: [],
   vanillaCorrections: [
     {
       draftText: 'Working Rotating Beacon',

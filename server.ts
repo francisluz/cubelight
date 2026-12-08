@@ -41,17 +41,10 @@ function createGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     throw new Error(
-      'GEMINI_API_KEY is not configured. Please add your Gemini API key in Settings > Secrets.'
+      'GEMINI_API_KEY is not set. Add it to .env in the project folder (see .env.example).'
     );
   }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
+  return new GoogleGenAI({ apiKey });
 }
 
 async function callWithRetry<T>(fn: () => Promise<T>, maxAttempts = 2): Promise<T> {
@@ -106,7 +99,7 @@ const manualResponseSchema = {
     },
     steps: {
       type: Type.ARRAY,
-      description: 'One LEGO-manual style instruction entry for EVERY input step ID in exact order.',
+      description: 'One instruction-manual style entry for EVERY input step ID in exact order.',
       items: {
         type: Type.OBJECT,
         properties: {
@@ -178,10 +171,10 @@ async function startServer() {
           ? 'Write warm, encouraging instructions ideal for beginners and two players building together in co-op, breaking every step into simple visual landmarks.'
           : body.manualStyle === 'technical'
           ? 'Write crisp, CAD-like architectural builder instructions emphasizing structural alignment, exact coordinate offsets, block transitions, and efficient survival scaffolding.'
-          : 'Write clear, tactile LEGO Builder-style Minecraft survival instructions with logical construction flow, exact material callouts, and practical alignment tips.';
+          : 'Write clear, instruction-manual style Minecraft survival instructions with logical construction flow, exact material callouts, and practical alignment tips.';
 
       const systemInstruction = [
-        'You are the lead architectural manual writer for Blockplan, a 3D LEGO-style Minecraft construction manual app.',
+        'You are the lead manual writer for Cubelight, an app that turns Minecraft builds into instruction-manual style steps with a 3D view.',
         'You receive a parsed spatial digest of a real Minecraft schematic (.litematic, .schem, .nbt, or .schematic) sliced into sequential build steps.',
         'Every step digest includes the real X/Y/Z coordinate bounds, exact block counts, block names, and detected architectural zones.',
         'Rules:',
@@ -206,7 +199,7 @@ async function startServer() {
       const response = await callWithRetry(() =>
         ai.models.generateContent({
           model: 'gemini-4-hydrogen',
-          contents: `Create a complete step-by-step Blockplan Minecraft construction manual from this parsed schematic digest:\n\n${JSON.stringify(
+          contents: `Create a complete step-by-step Cubelight Minecraft construction manual from this parsed schematic digest:\n\n${JSON.stringify(
             promptPayload
           )}`,
           config: {
@@ -234,9 +227,9 @@ async function startServer() {
       const status = isAuth ? 401 : isQuota ? 429 : 500;
       return res.status(status).json({
         error: isAuth
-          ? 'Gemini API key issue detected. Please verify your API key in Settings > Secrets.'
+          ? 'The Gemini API key was refused. Check GEMINI_API_KEY in .env.'
           : isQuota
-          ? 'Gemini API quota reached. Please wait a moment or select a billing-enabled key in Settings > Secrets.'
+          ? 'The Gemini API quota is used up for now. Wait a minute and try again.'
           : message,
       });
     }
@@ -263,7 +256,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Blockplan server listening on http://0.0.0.0:${PORT}`);
+    console.log(`Cubelight dev server listening on http://0.0.0.0:${PORT}`);
   });
 }
 

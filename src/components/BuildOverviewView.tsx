@@ -5,7 +5,6 @@ import {
   Check,
   Clock,
   Download,
-  FileText,
   Grid2x2,
   Layers,
   Maximize2,
@@ -311,37 +310,6 @@ export const BuildOverviewView: React.FC<BuildOverviewViewProps> = ({
         </aside>
       </div>
 
-      {/* Embedded Reference Blueprint PDF (when attached, e.g. Modern Resort City) */}
-      {project.referencePdf && (
-        <section className="rounded-xl frosted-panel border border-black/10 dark:border-white/[0.09] bg-white/76 dark:bg-[#161618]/74 overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#E5E7EB] dark:border-[#2B2B30] flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-start gap-3">
-              <FileText className="w-5 h-5 text-amber-500 mt-0.5 shrink-0" />
-              <div>
-                <h2 className="font-display text-base font-bold text-[#18181B] dark:text-[#F4F4F5]">
-                  {project.referencePdf.title}
-                </h2>
-                <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] mt-0.5 max-w-3xl">
-                  {project.referencePdf.caption}
-                </p>
-              </div>
-            </div>
-            <a
-              href={project.referencePdf.url}
-              download
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition-colors"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Download PDF</span>
-            </a>
-          </div>
-          <iframe
-            src={project.referencePdf.url}
-            title={project.referencePdf.title}
-            className="w-full h-[480px] border-0 block bg-[#EBEBED] dark:bg-[#111113]"
-          />
-        </section>
-      )}
     </div>
   );
 };

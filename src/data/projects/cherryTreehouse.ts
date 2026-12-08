@@ -450,7 +450,6 @@ export const CHERRY_TREEHOUSE_PROJECT: BuildProject = {
           : 'Pitched Cherry Roof & Canopy',
     },
   ],
-  referenceSheets: [],
   vanillaCorrections: [
     {
       draftText: 'Cherry Fence / Railing',

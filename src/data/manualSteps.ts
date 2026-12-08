@@ -19,48 +19,8 @@ export interface ManualStep {
   kidJob: string;
   symmetryTip: string;
   vanillaFixNote?: string;
-  referenceSheetIndex?: 0 | 1 | 2;
   blueprintId?: string;
 }
-
-export interface ReferenceSheet {
-  id: number;
-  title: string;
-  subtitle: string;
-  imageUrl: string;
-  coveredSteps: number[];
-  caption: string;
-}
-
-export const REFERENCE_SHEETS: ReferenceSheet[] = [
-  {
-    id: 0,
-    title: 'Stages 5–8 Architectural Overview',
-    subtitle: 'Apse & High Altar · Front Facade · Twin Towers · Courtyard',
-    imageUrl: '/assets/aistudio/Gemini_Generated_Image_9wseg19wseg19wse_cd754c87.jpeg',
-    coveredSteps: [5, 6, 7, 8, 9, 10, 11, 12],
-    caption:
-      'Master isometric progression showing the 5-sided Apse, 13×13 Rose Window facade, turquoise-and-gold bell towers, central crossing spire, and sunny landscaped yard.',
-  },
-  {
-    id: 1,
-    title: 'Detail Sheet 1: Rose Window & Gem Altar',
-    subtitle: 'Radial Rainbow Stained Glass Grid · 4-Layer Exploded Canopy',
-    imageUrl: '/assets/aistudio/Gemini_Generated_Image_jiejxajiejxajiej_06ca8505.jpeg',
-    coveredSteps: [6, 8],
-    caption:
-      'Close-up block pattern for the circular Rainbow Rose Window (Smooth Quartz rim, 8 Gold spokes, yellow star center) and the 4-layer Gem Altar & Pastel Domed Canopy.',
-  },
-  {
-    id: 2,
-    title: 'Detail Sheet 2: Crossing Spire & Chandeliers',
-    subtitle: '3-Tier Octagonal Spire · Glowstone & Rainbow Cascade Chandeliers',
-    imageUrl: '/assets/aistudio/Gemini_Generated_Image_opiaj0opiaj0opia_37cf062a.jpeg',
-    coveredSteps: [10, 11],
-    caption:
-      'Exploded 3-tier assembly for the Central Crossing Spire (Quartz drum, Gold-trimmed lantern tower, Oxidized Copper/Prismarine needle + Golden Star) and hanging chandeliers.',
-  },
-];
 
 export const MANUAL_STEPS: ManualStep[] = [
   {
@@ -231,7 +191,6 @@ export const MANUAL_STEPS: ManualStep[] = [
     kidJob: 'Have them glaze the 5 tall apse windows like giant rainbow stripes so colorful sunlight pours over the treasure altar.',
     symmetryTip: 'Lay the 5-sided footprint outline at Y = 3 first before building upward—verify the rear flat wall is centered cleanly from X = -2 to +2.',
     vanillaFixNote: 'Replaced non-vanilla "Pink Prismarine" from the draft notes with Vanilla Purpur Stairs + Cherry Stairs for the pastel half-dome.',
-    referenceSheetIndex: 0,
   },
   {
     id: 6,
@@ -269,7 +228,6 @@ export const MANUAL_STEPS: ManualStep[] = [
     kidJob: 'The ultimate "Treasure & Candles" job! Let your 6-year-old place every Diamond, Emerald, and Gold block on the altar and light the colorful candles.',
     symmetryTip: 'Build all 4 corner pillars up one layer at a time together so every Gold band sits at the exact same Y height.',
     vanillaFixNote: 'Replaced non-vanilla "Pink Terracotta Walls" and "Light Blue Slabs" with Pink Terracotta 1×1 pillars, Cherry Stairs, and Prismarine Brick Slabs.',
-    referenceSheetIndex: 1,
     blueprintId: 'altar',
   },
   {
@@ -303,7 +261,6 @@ export const MANUAL_STEPS: ManualStep[] = [
     kidJob: 'Let them pick Cherry vs. Birch doors, glaze the sunny yellow transom above the doorway, and place the two welcoming porch lanterns.',
     symmetryTip: 'Standing right on the Stone Brick front walkway at X = 0 lets you eyeball both sides of the stepped arch at once.',
     vanillaFixNote: 'Replaced non-vanilla "Quartz Walls" on the porch light posts with Vanilla Diorite Walls (identical bright white stone profile).',
-    referenceSheetIndex: 0,
   },
   {
     id: 8,
@@ -340,7 +297,6 @@ export const MANUAL_STEPS: ManualStep[] = [
     ],
     kidJob: 'Use the interactive Rose Window Color Customizer in the Blueprints tab so your 6-year-old can design the rainbow ring order, then place each colored glass block together!',
     symmetryTip: 'Build the top-right quarter of the Rose Window first—all 4 quadrants are identical mirror reflections across X = 0 and Y = 18.',
-    referenceSheetIndex: 1,
     blueprintId: 'rose',
   },
   {
@@ -374,7 +330,6 @@ export const MANUAL_STEPS: ManualStep[] = [
     kidJob: 'Let your 6-year-old ring the Vanilla Bells once hung inside both belfries, and place the glowing corner End Rod pinnacles around the top!',
     symmetryTip: 'Build the left tower completely first to confirm the silhouette against the Rose Window, then copy it block-for-block on the right.',
     vanillaFixNote: 'Wax all Oxidized Cut Copper blocks/stairs with Honeycomb in Survival (or keep copper fully oxidized) and use Prismarine Walls for the 1×1 needle.',
-    referenceSheetIndex: 0,
   },
   {
     id: 10,
@@ -406,7 +361,6 @@ export const MANUAL_STEPS: ManualStep[] = [
     ],
     kidJob: 'Wait until Minecraft sunset and let your 6-year-old place the Glowstone core and sideways End Rods to light up the Golden Star finial against the night sky!',
     symmetryTip: 'End Rods attach sideways to all 4 faces of a Gold Block in Vanilla Minecraft—crouch-click the sides of the Gold Block at Y = 55.',
-    referenceSheetIndex: 2,
     blueprintId: 'spire',
   },
   {
@@ -444,7 +398,6 @@ export const MANUAL_STEPS: ManualStep[] = [
     ],
     kidJob: 'Let your 6-year-old choose a different rainbow color order for each of the 3 chandeliers and design custom star patterns on the Loom for the banners!',
     symmetryTip: 'Build the chandelier from the ceiling Chain downward so you never have to pillar up from the pews.',
-    referenceSheetIndex: 2,
     blueprintId: 'chandelier',
   },
   {
@@ -478,6 +431,5 @@ export const MANUAL_STEPS: ManualStep[] = [
     kidJob: 'Grand finale! Hand over Bone Meal, Pink Petals, Cherry Saplings, and every flower in Creative inventory so your 6-year-old can turn the yard into a magical candy garden.',
     symmetryTip: 'Place Lanterns every 5–6 fence posts so the entire yard stays above light level 8 and monsters never spawn at night.',
     vanillaFixNote: 'Replaced non-vanilla "White Quartz Wall" fence with Vanilla Diorite Walls topped with Gold Blocks and Lanterns.',
-    referenceSheetIndex: 0,
   },
 ];

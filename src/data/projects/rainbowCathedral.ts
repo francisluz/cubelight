@@ -1,6 +1,6 @@
 import { VANILLA_CORRECTIONS } from '../blocks';
 import { buildCathedralVoxels } from '../cathedralVoxels';
-import { MANUAL_STEPS, REFERENCE_SHEETS } from '../manualSteps';
+import { MANUAL_STEPS } from '../manualSteps';
 import type { BuildProject } from '../../types/project';
 
 export const RAINBOW_CATHEDRAL_PROJECT: BuildProject = {
@@ -127,7 +127,6 @@ export const RAINBOW_CATHEDRAL_PROJECT: BuildProject = {
           : 'Lanterns & Rainbow Fringe',
     },
   ],
-  referenceSheets: REFERENCE_SHEETS,
   vanillaCorrections: VANILLA_CORRECTIONS,
   buildVoxels: (options) => buildCathedralVoxels(options?.roseOverrides),
 };

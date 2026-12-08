@@ -2072,14 +2072,6 @@ export const MODERN_RESORT_CITY_PROJECT: BuildProject = {
       },
     },
   ],
-  referenceSheets: [],
-  referencePdf: {
-    title: 'Minecraft Modern City Visual Blueprint (Uploaded PDF)',
-    subtitle: '5-Page Master Plan · Expanded & Verified for Vanilla 1.20 / 1.21+',
-    url: '/assets/aistudio/Minecraft_Modern_City_Visual_Blueprint_e82d4eb9.pdf',
-    caption:
-      'Your uploaded 5-page visual blueprint audited and expanded into a full 4-quadrant, 9-building twin-skyscraper metropolis with a richly detailed 2-story atrium lobby and flush 3D doors everywhere.',
-  },
   vanillaCorrections: MODERN_RESORT_CITY_CORRECTIONS,
   buildVoxels: () => buildModernResortCityVoxels(),
 };

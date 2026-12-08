@@ -1,6 +1,6 @@
 import type { VanillaCorrection } from '../data/blocks';
 import type { Voxel } from '../data/cathedralVoxels';
-import type { ManualStep, ReferenceSheet } from '../data/manualSteps';
+import type { ManualStep } from '../data/manualSteps';
 
 export type ProjectDifficulty = 'Starter' | 'Intermediate' | 'Masterpiece';
 
@@ -59,13 +59,6 @@ export interface BuildProject {
   steps: ManualStep[];
   cameraPresets: CameraPresetDef[];
   blueprints: ProjectBlueprintDef[];
-  referenceSheets: ReferenceSheet[];
-  referencePdf?: {
-    title: string;
-    subtitle: string;
-    url: string;
-    caption: string;
-  };
   vanillaCorrections: VanillaCorrection[];
   supportsRoseCustomizer?: boolean;
   isCustom?: boolean;

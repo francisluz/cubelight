@@ -817,7 +817,6 @@ export const JAPANESE_CONCRETE_DECK_PROJECT: BuildProject = {
           : 'Ridge Beam & Gold Finials',
     },
   ],
-  referenceSheets: [],
   vanillaCorrections: [
     {
       draftText: 'Concrete Slabs & Stairs',
