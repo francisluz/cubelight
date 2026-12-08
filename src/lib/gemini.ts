@@ -3,17 +3,27 @@ import { getOwnKey } from './ownKey';
 
 /**
  * One Gemini generateContent call that returns JSON matching a schema.
- * The same request and answer, by one of three transports:
+ * The same request and answer (Vertex AI and the Gemini API share it), by one
+ * of three transports:
  *
- * - the visitor's own key (src/lib/ownKey.ts): straight from the browser to
- *   generativelanguage.googleapis.com (listed in entry-app.json "connect");
+ * - the visitor's own key (src/lib/ownKey.ts), an AI Studio key: straight from
+ *   the browser to the Gemini API, generativelanguage.googleapis.com (listed in
+ *   entry-app.json "connect");
  * - on Entry, the owner's key: entry.fetch with the app secret GEMINI_API_KEY,
- *   which Entry sends as the x-goog-api-key header, so it never reaches the browser;
- * - on localhost, the dev proxy in dev/geminiProxy.ts, which reads .env.
+ *   a Vertex AI key bound to a service account, which Entry sends to
+ *   aiplatform.googleapis.com as the x-goog-api-key header. Vertex bills the
+ *   owner's Cloud billing account after use, so there's no prepaid balance to run out;
+ * - on localhost, the dev proxy in dev/geminiProxy.ts, which reads .env and
+ *   calls Vertex AI the same way.
  */
 
 export const GEMINI_MODEL = 'gemini-4-hydrogen';
-const HOST = 'https://generativelanguage.googleapis.com';
+const GEMINI_API = 'https://generativelanguage.googleapis.com';
+const GEMINI_PATH = `/v1beta/models/${GEMINI_MODEL}:generateContent`;
+export const VERTEX_API = 'https://aiplatform.googleapis.com';
+/** The Google Cloud project the owner's Vertex key belongs to (Entry, under hello@entry.fyi). */
+export const VERTEX_PROJECT = 'entry-512123';
+export const VERTEX_PATH = `/v1/projects/${VERTEX_PROJECT}/locations/global/publishers/google/models/${GEMINI_MODEL}:generateContent`;
 
 export class AiError extends Error {
   constructor(
@@ -47,7 +57,20 @@ function explain(status: number, text: string, own: boolean): AiError {
   return new AiError(`The AI call failed (${status}).`, 'other');
 }
 
+/**
+ * One call, retried once when it times out or the service is briefly
+ * unavailable: answer times vary a lot from call to call.
+ */
 export async function generateJson<T>(call: JsonCall): Promise<T> {
+  try {
+    return await generateOnce<T>(call);
+  } catch (err) {
+    if (err instanceof AiError && (err.kind === 'too_slow' || err.kind === 'unavailable')) return generateOnce<T>(call);
+    throw err;
+  }
+}
+
+async function generateOnce<T>(call: JsonCall): Promise<T> {
   const body = JSON.stringify({
     systemInstruction: { parts: [{ text: call.system }] },
     contents: [{ role: 'user', parts: [{ text: call.prompt }] }],
@@ -55,16 +78,18 @@ export async function generateJson<T>(call: JsonCall): Promise<T> {
       responseMimeType: 'application/json',
       responseSchema: call.schema,
       temperature: call.temperature ?? 0.7,
+      // Low thinking keeps each call well under entry.fetch's 15 s (measured:
+      // 3 steps of text took 16.5 s at the default level and 12.5 s at LOW).
+      thinkingConfig: { thinkingLevel: 'LOW' },
     },
   });
-  const path = `/v1beta/models/${GEMINI_MODEL}:generateContent`;
 
   let res: Response;
   const own = getOwnKey();
   const entry = own ? null : await loadEntry();
   try {
     res = own
-      ? await fetch(`${HOST}${path}`, {
+      ? await fetch(`${GEMINI_API}${GEMINI_PATH}`, {
           method: 'POST',
           headers: { 'content-type': 'application/json', 'x-goog-api-key': own },
           body,
@@ -73,13 +98,13 @@ export async function generateJson<T>(call: JsonCall): Promise<T> {
           cache: 'no-store',
         })
       : entry
-      ? await entry.fetch(`${HOST}${path}`, {
+      ? await entry.fetch(`${VERTEX_API}${VERTEX_PATH}`, {
           secret: 'GEMINI_API_KEY',
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body,
         })
-      : await fetch(`./api/gemini${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+      : await fetch(`./api/gemini${VERTEX_PATH}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
   } catch (err) {
     const e = err as EntryErrorLike;
     if (e?.code === 'rate_limited') throw new AiError('Too many AI calls in a minute. Wait a moment and try again.', 'quota');
@@ -91,8 +116,13 @@ export async function generateJson<T>(call: JsonCall): Promise<T> {
   const text = await res.text();
   if (!res.ok) throw explain(res.status, text, !!own);
   try {
-    const data = JSON.parse(text) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
-    const out = data.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
+    const data = JSON.parse(text) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+    // Skip any thinking parts: only the answer's text is the JSON.
+    const out =
+      data.candidates?.[0]?.content?.parts
+        ?.filter((p) => !p.thought)
+        .map((p) => p.text ?? '')
+        .join('') ?? '';
     return JSON.parse(out) as T;
   } catch {
     throw new AiError('The AI sent back something unexpected. Try again.', 'bad_answer');

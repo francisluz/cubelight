@@ -56,7 +56,27 @@ export function mockGemini(body: Body) {
     };
   };
 
-  if (props.shapes) return wrap(mockPlan(body.contents[0]?.parts[0]?.text ?? ''));
+  const raw = body.contents[0]?.parts[0]?.text ?? '';
+  if (props.layout) {
+    // Describe it, call 1: the outline.
+    const plan = mockPlan(raw);
+    return wrap({
+      title: plan.title,
+      tagline: plan.tagline,
+      layout: { ...plan.size, notes: 'Floor at Y 1, walls Y 2–5, roof from Y 6, door on the -Z side.' },
+      phases: [
+        { id: 1, title: 'Phase 1 · Base and walls' },
+        { id: 2, title: 'Phase 2 · Roof and details' },
+      ],
+      steps: plan.steps.map((s) => ({ ...s, phase: s.step <= 2 ? 1 : 2, parts: `Shapes for ${s.name.toLowerCase()}.` })),
+      suggestions: plan.suggestions,
+    });
+  }
+  if (props.shapes) {
+    // Describe it, calls 2…n: one step's shapes.
+    const step = Number(/shapes for step (\d+)/.exec(raw)?.[1] ?? 1);
+    return wrap({ shapes: mockPlan(raw).shapes.filter((s) => s.step === step).map(({ step: _s, ...rest }) => rest) });
+  }
   if (props.title && props.steps?.items?.properties?.instructions)
     return wrap({ title: p.title ?? 'Mock build', tagline: 'A build written by the mock AI.', difficulty: 'Starter', estimatedTime: '30–45 min', phases, steps: steps.map(text) });
   if (props.title)

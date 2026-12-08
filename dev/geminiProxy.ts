@@ -2,8 +2,9 @@ import type { Plugin } from 'vite';
 import { mockGemini } from './geminiMock.ts';
 
 /**
- * Local stand-in for entry.fetch: POST /api/gemini/v1beta/models/<model>:generateContent
- * is forwarded to Google with the key from .env (GEMINI_API_KEY) in the
+ * Local stand-in for entry.fetch: POST /api/gemini/v1/projects/<project>/locations/global/publishers/google/models/<model>:generateContent
+ * is forwarded to Vertex AI (aiplatform.googleapis.com) with the key from .env
+ * (GEMINI_API_KEY, a Vertex key bound to a service account) in the
  * x-goog-api-key header, exactly as Entry sends the app secret. The key stays
  * on this machine. With GEMINI_MOCK=1 it answers from dev/geminiMock.ts instead.
  * Dev server only: nothing here is in the built bundle.
@@ -36,14 +37,14 @@ export function geminiDevProxy(env: Record<string, string>): Plugin {
           return;
         }
         const path = (req.url ?? '').replace(/^\/+/, '');
-        if (!/^v1beta\/models\/[a-z0-9.-]+:generateContent$/.test(path)) {
+        if (!/^v1\/projects\/[a-z0-9-]+\/locations\/global\/publishers\/google\/models\/[a-z0-9.-]+:generateContent$/.test(path)) {
           res.statusCode = 400;
           res.end(JSON.stringify({ error: { message: 'Unknown Gemini path.' } }));
           return;
         }
         const started = Date.now();
         try {
-          const upstream = await fetch(`https://generativelanguage.googleapis.com/${path}`, {
+          const upstream = await fetch(`https://aiplatform.googleapis.com/${path}`, {
             method: 'POST',
             headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
             body,

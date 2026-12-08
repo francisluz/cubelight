@@ -31,10 +31,21 @@ export interface Shape {
   note?: string;
 }
 
+export interface PlanLayout {
+  /** Footprint along X and Z, and the height in layers. */
+  width: number;
+  length: number;
+  height: number;
+  /** One sentence on where the main parts sit, shared by every step's call. */
+  notes: string;
+}
+
 export interface BuildPlan {
   title: string;
   tagline: string;
-  steps: { step: number; name: string }[];
+  steps: { step: number; name: string; phase?: number; parts?: string }[];
+  phases?: { id: number; title: string }[];
+  layout?: PlanLayout;
   shapes: Shape[];
   suggestions?: string[];
 }
@@ -72,27 +83,67 @@ export function allowedBlocks(survival: boolean): string[] {
   return Object.keys(VANILLA_BLOCKS).filter((id) => !NEVER.has(id) && !(survival && HARD_IN_SURVIVAL.has(id)));
 }
 
-function planSchema(blocks: string[]) {
+const MAX_STEPS = 6;
+const SHAPES_PER_STEP = 8;
+
+/** Call 1: the outline. Small, so it answers in a few seconds. */
+const OUTLINE_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    title: { type: 'STRING', description: '2–4 word name.' },
+    tagline: { type: 'STRING', description: 'One plain sentence.' },
+    layout: {
+      type: 'OBJECT',
+      properties: {
+        width: { type: 'INTEGER', description: 'Footprint along X.' },
+        length: { type: 'INTEGER', description: 'Footprint along Z.' },
+        height: { type: 'INTEGER', description: 'Layers tall, roof included.' },
+        notes: { type: 'STRING', description: 'Where the main parts sit: floor at Y 1, walls up to Y n, roof from Y m, door on the -Z side…' },
+      },
+      required: ['width', 'length', 'height', 'notes'],
+    },
+    phases: {
+      type: 'ARRAY',
+      description: '2 or 3 named phases, like "Phase 1 · Base and walls".',
+      items: { type: 'OBJECT', properties: { id: { type: 'INTEGER' }, title: { type: 'STRING' } }, required: ['id', 'title'] },
+    },
+    steps: {
+      type: 'ARRAY',
+      description: `3 to ${MAX_STEPS} build steps, bottom to top, in the order a player builds.`,
+      items: {
+        type: 'OBJECT',
+        properties: {
+          step: { type: 'INTEGER' },
+          phase: { type: 'INTEGER' },
+          name: { type: 'STRING', description: '2–4 words, e.g. "Stone footing".' },
+          parts: { type: 'STRING', description: 'What this step builds, with blocks and rough coordinates.' },
+        },
+        required: ['step', 'phase', 'name', 'parts'],
+      },
+    },
+    suggestions: {
+      type: 'ARRAY',
+      description: 'Four short changes the builder might ask for next, 2–4 words each, e.g. "Add a bridge".',
+      items: { type: 'STRING' },
+    },
+  },
+  required: ['title', 'tagline', 'layout', 'phases', 'steps', 'suggestions'],
+};
+
+/** Calls 2…n, in parallel: one step's shapes. */
+function shapesSchema(blocks: string[]) {
   const int = { type: 'INTEGER' };
   return {
     type: 'OBJECT',
     properties: {
-      title: { type: 'STRING', description: '2–4 word name.' },
-      tagline: { type: 'STRING', description: 'One plain sentence.' },
-      steps: {
-        type: 'ARRAY',
-        description: '4 to 8 build steps, bottom to top, in the order a player builds.',
-        items: { type: 'OBJECT', properties: { step: int, name: { type: 'STRING', description: '2–4 words, e.g. "Stone footing".' } }, required: ['step', 'name'] },
-      },
       shapes: {
         type: 'ARRAY',
-        description: `At most ${MAX_SHAPES} shapes. Later shapes replace blocks of earlier ones where they overlap (windows, doors, trim).`,
+        description: `At most ${SHAPES_PER_STEP} shapes for this step. Later shapes replace earlier blocks where they overlap (windows, doors, trim).`,
         items: {
           type: 'OBJECT',
           properties: {
             kind: { type: 'STRING', enum: ['box', 'cylinder', 'roof', 'stairs', 'fill'] },
             block: { type: 'STRING', enum: blocks },
-            step: int,
             x: { type: 'INTEGER', description: 'Lowest X corner.' },
             y: { type: 'INTEGER', description: 'Bottom layer; the ground is Y 0.' },
             z: { type: 'INTEGER', description: 'Lowest Z corner.' },
@@ -102,19 +153,13 @@ function planSchema(blocks: string[]) {
             hollow: { type: 'BOOLEAN', description: 'box and cylinder: walls only.' },
             axis: { type: 'STRING', enum: ['x', 'z'], description: 'roof: ridge direction. stairs: the direction they climb.' },
           },
-          required: ['kind', 'block', 'step', 'x', 'y', 'z', 'width', 'height', 'length'],
+          required: ['kind', 'block', 'x', 'y', 'z', 'width', 'height', 'length'],
         },
       },
-      suggestions: {
-        type: 'ARRAY',
-        description: 'Four short changes the builder might ask for next, 2–4 words each, e.g. "Add a bridge".',
-        items: { type: 'STRING' },
-      },
     },
-    required: ['title', 'tagline', 'steps', 'shapes', 'suggestions'],
+    required: ['shapes'],
   };
 }
-
 const SHAPE_RULES = [
   'Shapes:',
   '- fill: a solid block of width × height × length.',
@@ -235,13 +280,41 @@ export function voxelize(plan: BuildPlan, size: SizeChoice, survival: boolean): 
   return { voxels, trimmed: all.length - voxels.length };
 }
 
+/**
+ * The plan in two stages so every call stays inside entry.fetch's 15 s: an
+ * outline (name, layout, named steps and phases), then each step's shapes in
+ * parallel, all sharing the same layout so the parts line up.
+ */
 async function planFrom(prompt: string, opts: DescribeOptions): Promise<BuildPlan> {
-  const plan = await generateJson<BuildPlan>({ system: planSystem(opts), prompt, schema: planSchema(allowedBlocks(opts.survival)), temperature: 0.8 });
-  if (!Array.isArray(plan?.shapes) || plan.shapes.length === 0 || !Array.isArray(plan.steps) || plan.steps.length === 0) {
+  const outline = await generateJson<Omit<BuildPlan, 'shapes'>>({
+    system: planSystem(opts),
+    prompt: `${prompt}\n\nFirst, outline the build: its name, layout, phases and steps. Don't list shapes yet.`,
+    schema: OUTLINE_SCHEMA,
+    temperature: 0.8,
+  });
+  if (!Array.isArray(outline?.steps) || outline.steps.length === 0) {
     throw new Error('The AI sent back an empty plan. Try again, or say a little more about the build.');
   }
-  plan.steps.sort((a, b) => a.step - b.step);
-  return plan;
+  const steps = outline.steps.slice(0, MAX_STEPS).sort((a, b) => a.step - b.step);
+  const blocks = allowedBlocks(opts.survival);
+  const perStep = await Promise.all(
+    steps.map((st) =>
+      generateJson<{ shapes: Omit<Shape, 'step'>[] }>({
+        system: planSystem(opts),
+        prompt: [
+          prompt,
+          `The plan: ${JSON.stringify({ title: outline.title, layout: outline.layout, steps: steps.map((s) => ({ step: s.step, name: s.name, parts: s.parts })) })}`,
+          `Now give only the shapes for step ${st.step}, "${st.name}": ${st.parts ?? ''}`,
+          'Use the layout so this step lines up with the others.',
+        ].join('\n\n'),
+        schema: shapesSchema(blocks),
+        temperature: 0.6,
+      }).then((r) => (r.shapes ?? []).slice(0, SHAPES_PER_STEP).map((sh) => ({ ...sh, step: st.step }) as Shape))
+    )
+  );
+  const shapes = perStep.flat();
+  if (shapes.length === 0) throw new Error('The AI sent back an empty plan. Try again, or say a little more about the build.');
+  return { ...outline, steps, shapes };
 }
 
 export interface AiVersion {
@@ -268,7 +341,16 @@ async function versionFrom(plan: BuildPlan, opts: DescribeOptions, label: string
   const names = new Map(plan.steps.map((s) => [s.step, s.name]));
   const digests = digestsFromVoxels(voxels, names);
   onStatus('Writing the steps…');
+  const phaseOf = new Map(plan.steps.map((s) => [s.step, s.phase ?? 1]));
   const manual = await writeManual({
+    outline: plan.phases?.length
+      ? {
+          title: plan.title,
+          tagline: plan.tagline,
+          phases: plan.phases,
+          steps: digests.map((d) => ({ id: d.id, phase: phaseOf.get(d.id) ?? 1, shortLabel: names.get(d.id) ?? `Step ${d.id}` })),
+        }
+      : undefined,
     fileName: plan.title,
     format: 'Described with AI',
     customTitle: plan.title,

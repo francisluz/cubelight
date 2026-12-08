@@ -31,6 +31,13 @@ export interface ManualRequest {
   steps: StepDigest[];
   /** What the visitor asked for (Describe it), so the text can match. */
   idea?: string;
+  /** Names, phases and the build's name already decided (Describe it): skips the outline call. */
+  outline?: {
+    title: string;
+    tagline: string;
+    phases: { id: number; title: string }[];
+    steps: { id: number; phase: number; shortLabel: string }[];
+  };
 }
 
 const STYLE: Record<ManualStyle, string> = {
@@ -74,7 +81,7 @@ const STEP_TEXT = {
     subtitle: { type: 'STRING', description: 'One or two sentences: what this step builds.' },
     symmetryTip: { type: 'STRING', description: 'One counting or alignment tip using the real bounds.' },
     kidJob: { type: 'STRING', description: 'A specific job for a second builder on this step.' },
-    instructions: { type: 'ARRAY', description: '2 to 4 checklist items.', items: INSTRUCTION },
+    instructions: { type: 'ARRAY', description: '2 or 3 checklist items.', items: INSTRUCTION },
   },
   required: ['id', 'shortLabel', 'title', 'subtitle', 'symmetryTip', 'kidJob', 'instructions'],
 };
@@ -147,9 +154,13 @@ function context(req: ManualRequest) {
 }
 
 /** Builds up to this many steps are written in one call. */
-const ONE_CALL_STEPS = 4;
-/** Larger builds: an outline, then step text in parallel chunks of this size. */
-const CHUNK = 3;
+const ONE_CALL_STEPS = 2;
+/**
+ * Larger builds: an outline, then step text in parallel chunks of this size.
+ * Two steps take about 6–9 s, inside entry.fetch's 15 s, and a 24-step manual
+ * stays at 13 calls, under Entry's 20 a minute per visitor.
+ */
+const CHUNK = 2;
 
 /**
  * Writes the step names, phases and text for a sliced build. Small builds take
@@ -166,7 +177,18 @@ export async function writeManual(req: ManualRequest): Promise<AiGeneratedManual
     });
   }
 
-  const outline = await generateJson<Omit<AiGeneratedManualPayload, 'steps'> & { steps: { id: number; phase: number; shortLabel: string }[] }>({
+  type Outline = Omit<AiGeneratedManualPayload, 'steps'> & { steps: { id: number; phase: number; shortLabel: string }[] };
+  const given: Outline | null = req.outline
+    ? {
+        title: req.outline.title,
+        tagline: req.outline.tagline,
+        difficulty: req.totalBlocks > 3500 ? 'Masterpiece' : req.totalBlocks > 900 ? 'Intermediate' : 'Starter',
+        estimatedTime: `${Math.max(20, Math.round(req.totalBlocks / 22))} min`,
+        phases: req.outline.phases.map((p) => ({ ...p, stageRange: '' })),
+        steps: req.outline.steps,
+      }
+    : null;
+  const outline = given ?? await generateJson<Outline>({
     system: system(req.manualStyle),
     prompt: `Name this build, group its steps into a few phases and name each step (keep any name a step already has). Don't write step text yet.\n\n${JSON.stringify({
       ...context(req),
