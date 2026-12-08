@@ -84,7 +84,7 @@ export const MaterialsView: React.FC<MaterialsViewProps> = ({
   const totalStacks = Math.ceil(totalBlocks / 64);
 
   const handleCopyShoppingList = async () => {
-    const header = `${project.title} — Vanilla Minecraft Shopping List (${scope === 'all' ? 'Full Build' : 'Remaining Steps'})`;
+    const header = `${project.title} — Vanilla Minecraft Materials Checklist (${scope === 'all' ? 'Full Build' : 'Remaining Steps'})`;
     const lines = tally.map(
       ({ def, count, blockId }) =>
         `[${gatheredBlocks.has(blockId) ? 'x' : ' '}] ${def.name} (${def.mcId}): ${count.toLocaleString()} (${formatStacks(count)})`
@@ -95,70 +95,70 @@ export const MaterialsView: React.FC<MaterialsViewProps> = ({
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard blocked in restricted iframe; silently ignore
+      // Clipboard restricted
     }
   };
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-6 space-y-8">
+    <div className="max-w-[1400px] mx-auto px-4 sm:px-6 py-6 space-y-6">
       {/* Header & Summary */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="text-[11px] font-mono font-semibold uppercase tracking-wider text-[#0D9488]">
+          <div className="text-[11px] font-mono font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
             Project {project.projectNumber} · {project.title}
           </div>
-          <h1 className="font-display text-2xl font-bold text-[#0F172A] mt-0.5">
-            Vanilla Minecraft Material List
+          <h1 className="font-display text-2xl font-bold text-[#18181B] dark:text-[#F4F4F5] mt-0.5">
+            Materials Checklist
           </h1>
-          <p className="text-sm text-[#475569] mt-0.5">
-            Exact counts computed directly from the 3D voxel model — 100% Vanilla Java &amp; Bedrock {project.mcVersion} blocks.
+          <p className="text-sm text-[#4B5563] dark:text-[#9CA3AF] mt-0.5">
+            Gather exact survival stacks before construction — 100% Vanilla Java &amp; Bedrock {project.mcVersion}.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-6 text-sm">
           <div>
-            <p className="text-xs text-[#64748B]">Shown Blocks</p>
-            <p className="font-mono text-lg font-semibold text-[#0F172A] tabular-nums">
+            <p className="text-xs text-[#6B7280] dark:text-[#A1A1AA]">Shown Blocks</p>
+            <p className="font-mono text-lg font-semibold text-[#18181B] dark:text-[#F4F4F5] tabular-nums">
               {totalBlocks.toLocaleString()}
             </p>
           </div>
-          <div className="h-8 w-px bg-[#DCE4EE]" />
+          <div className="h-8 w-px bg-[#DCDCE0] dark:bg-[#2B2B30]" />
           <div>
-            <p className="text-xs text-[#64748B]">Total Stacks (×64)</p>
-            <p className="font-mono text-lg font-semibold text-[#0D9488] tabular-nums">
+            <p className="text-xs text-[#6B7280] dark:text-[#A1A1AA]">Total Stacks (×64)</p>
+            <p className="font-mono text-lg font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
               {totalStacks.toLocaleString()}
             </p>
           </div>
-          <div className="h-8 w-px bg-[#DCE4EE]" />
+          <div className="h-8 w-px bg-[#DCDCE0] dark:bg-[#2B2B30]" />
           <div>
-            <p className="text-xs text-[#64748B]">Checked Off</p>
-            <p className="font-mono text-lg font-semibold text-[#0F172A] tabular-nums">
+            <p className="text-xs text-[#6B7280] dark:text-[#A1A1AA]">Gathered</p>
+            <p className="font-mono text-lg font-semibold text-[#18181B] dark:text-[#F4F4F5] tabular-nums">
               {checkedInBuildCount} / {uniqueBuildBlocks.size}
             </p>
           </div>
           <button
             type="button"
             onClick={handleCopyShoppingList}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#DCE4EE] bg-white text-xs font-semibold text-[#0F172A] hover:border-[#0D9488] hover:text-[#0D9488] transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#D4D4D8] dark:border-[#38383E] bg-white dark:bg-[#222226] text-xs font-semibold text-[#18181B] dark:text-[#F4F4F5] hover:border-amber-500 transition-colors whitespace-nowrap"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-[#059669]" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
             <span>{copied ? 'Copied List' : 'Copy List'}</span>
           </button>
         </div>
       </div>
 
       {/* Filter Bar */}
-      <div className="bg-white border border-[#DCE4EE] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="frosted-panel bg-white/76 dark:bg-[#161618]/74 border border-black/10 dark:border-white/[0.09] rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setCategory(cat)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                 category === cat
-                  ? 'bg-[#0F172A] text-white'
-                  : 'bg-[#F6F8FB] text-[#475569] hover:text-[#0F172A] hover:bg-[#EFF4F9]'
+                  ? 'bg-amber-600 text-white'
+                  : 'bg-[#F4F4F5] dark:bg-[#222226] text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#18181B] dark:hover:text-[#F4F4F5]'
               }`}
             >
               {cat}
@@ -171,19 +171,21 @@ export const MaterialsView: React.FC<MaterialsViewProps> = ({
             <button
               type="button"
               onClick={onClearGathered}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#DCE4EE] text-xs font-medium text-[#475569] hover:text-[#0F172A] hover:bg-[#F6F8FB] whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md border border-[#D4D4D8] dark:border-[#38383E] text-xs font-medium text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#18181B] dark:hover:text-[#F4F4F5] whitespace-nowrap"
             >
               <RotateCcw className="w-3 h-3" />
               <span>Reset Checked</span>
             </button>
           )}
 
-          <div className="flex items-center p-0.5 rounded-lg bg-[#EFF4F9] border border-[#DCE4EE]">
+          <div className="flex items-center p-0.5 rounded-lg bg-[#F4F4F5] dark:bg-[#111113] border border-[#D4D4D8] dark:border-[#333338]">
             <button
               type="button"
               onClick={() => setScope('all')}
               className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                scope === 'all' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569]'
+                scope === 'all'
+                  ? 'bg-white dark:bg-[#222226] text-[#18181B] dark:text-[#F4F4F5] shadow-xs'
+                  : 'text-[#6B7280] dark:text-[#A1A1AA]'
               }`}
             >
               Full Build
@@ -192,7 +194,9 @@ export const MaterialsView: React.FC<MaterialsViewProps> = ({
               type="button"
               onClick={() => setScope('remaining')}
               className={`px-2.5 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                scope === 'remaining' ? 'bg-white text-[#0F172A] shadow-xs' : 'text-[#475569]'
+                scope === 'remaining'
+                  ? 'bg-white dark:bg-[#222226] text-[#18181B] dark:text-[#F4F4F5] shadow-xs'
+                  : 'text-[#6B7280] dark:text-[#A1A1AA]'
               }`}
             >
               Remaining Steps
@@ -200,33 +204,33 @@ export const MaterialsView: React.FC<MaterialsViewProps> = ({
           </div>
 
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-3.5 h-3.5 text-[#6B7280] dark:text-[#A1A1AA] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filter block name..."
-              className="pl-8 pr-3 py-1.5 text-xs bg-[#F6F8FB] border border-[#DCE4EE] rounded-lg text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#0D9488] w-48"
+              className="pl-8 pr-3 py-1.5 text-xs bg-[#F4F4F5] dark:bg-[#222226] border border-[#D4D4D8] dark:border-[#38383E] rounded-lg text-[#18181B] dark:text-[#F4F4F5] placeholder:text-[#9CA3AF] focus:outline-none focus:border-amber-500 w-48"
             />
           </div>
         </div>
       </div>
 
       {/* Materials Table */}
-      <div className="bg-white border border-[#DCE4EE] rounded-xl overflow-hidden">
+      <div className="frosted-panel bg-white/76 dark:bg-[#161618]/74 border border-black/10 dark:border-white/[0.09] rounded-xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-xs font-semibold text-[#475569]">
+              <tr className="border-b border-[#E5E7EB] dark:border-[#2B2B30] bg-[#F9FAFB] dark:bg-[#111113] text-xs font-semibold text-[#4B5563] dark:text-[#9CA3AF]">
                 <th className="py-3 px-4 w-12">Got</th>
                 <th className="py-3 px-4">Vanilla Block</th>
                 <th className="py-3 px-4">Category</th>
                 <th className="py-3 px-4 text-right">Count</th>
                 <th className="py-3 px-4 text-right">Stacks (×64)</th>
-                <th className="py-3 px-4">Vanilla Crafting / Survival Tip</th>
+                <th className="py-3 px-4">Survival Gathering Tip</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EDF2F7] text-sm">
+            <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#28282C] text-sm">
               {tally.map(({ blockId, count, def }) => {
                 const checked = gatheredBlocks.has(blockId);
                 return (
@@ -234,15 +238,17 @@ export const MaterialsView: React.FC<MaterialsViewProps> = ({
                     key={blockId}
                     onClick={() => onToggleGathered(blockId)}
                     className={`cursor-pointer transition-colors ${
-                      checked ? 'bg-[#F8FAFC] opacity-60' : 'hover:bg-[#F8FAFC]'
+                      checked
+                        ? 'bg-[#F9FAFB] dark:bg-[#111113] opacity-60'
+                        : 'hover:bg-[#F9FAFB] dark:hover:bg-[#1E1E21]'
                     }`}
                   >
                     <td className="py-3 px-4">
                       <span
                         className={`inline-flex items-center justify-center w-5 h-5 rounded border ${
                           checked
-                            ? 'bg-[#059669] border-[#059669] text-white'
-                            : 'bg-white border-[#CBD5E1]'
+                            ? 'bg-emerald-500 border-emerald-500 text-white'
+                            : 'bg-white dark:bg-[#222226] border-[#D4D4D8] dark:border-[#424248]'
                         }`}
                       >
                         {checked && <Check className="w-3.5 h-3.5" />}
@@ -253,35 +259,42 @@ export const MaterialsView: React.FC<MaterialsViewProps> = ({
                         <img
                           src={getBlockSwatchUrl(blockId)}
                           alt={def.name}
-                          className="w-8 h-8 rounded-xs border border-black/10 shrink-0"
+                          className="w-8 h-8 rounded border border-black/15 shrink-0"
+                          style={{ imageRendering: 'pixelated' }}
                         />
                         <div>
                           <p
-                            className={`font-medium text-[#0F172A] ${
-                              checked ? 'line-through text-[#64748B]' : ''
+                            className={`font-medium text-[#18181B] dark:text-[#F4F4F5] ${
+                              checked ? 'line-through text-[#6B7280]' : ''
                             }`}
                           >
                             {def.name}
                           </p>
-                          <p className="font-mono text-[11px] text-[#64748B]">{def.mcId}</p>
+                          <p className="font-mono text-[11px] text-[#6B7280] dark:text-[#A1A1AA]">
+                            {def.mcId}
+                          </p>
                         </div>
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#475569]">{def.category}</td>
-                    <td className="py-3 px-4 text-right font-mono font-semibold text-[#0F172A] tabular-nums">
+                    <td className="py-3 px-4 text-xs text-[#4B5563] dark:text-[#9CA3AF]">
+                      {def.category}
+                    </td>
+                    <td className="py-3 px-4 text-right font-mono font-semibold text-[#18181B] dark:text-[#F4F4F5] tabular-nums">
                       {count.toLocaleString()}
                     </td>
-                    <td className="py-3 px-4 text-right font-mono text-xs text-[#0D9488] tabular-nums whitespace-nowrap">
+                    <td className="py-3 px-4 text-right font-mono text-xs text-amber-600 dark:text-amber-400 tabular-nums whitespace-nowrap">
                       {formatStacks(count)}
                     </td>
-                    <td className="py-3 px-4 text-xs text-[#475569] max-w-md">{def.obtainTip}</td>
+                    <td className="py-3 px-4 text-xs text-[#4B5563] dark:text-[#9CA3AF] max-w-md">
+                      {def.obtainTip}
+                    </td>
                   </tr>
                 );
               })}
 
               {tally.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-10 text-center text-sm text-[#64748B]">
+                  <td colSpan={6} className="py-10 text-center text-sm text-[#6B7280] dark:text-[#A1A1AA]">
                     No blocks match this filter.
                   </td>
                 </tr>
@@ -291,17 +304,17 @@ export const MaterialsView: React.FC<MaterialsViewProps> = ({
         </div>
       </div>
 
-      {/* Vanilla Audit Section — Shown for projects with corrected draft notes */}
+      {/* Vanilla Audit Section */}
       {project.vanillaCorrections.length > 0 && (
-        <section className="bg-white border border-[#DCE4EE] rounded-xl p-6">
+        <section className="frosted-panel bg-white/76 dark:bg-[#161618]/74 border border-black/10 dark:border-white/[0.09] rounded-xl p-6">
           <div className="flex items-start gap-3 mb-4">
-            <ShieldCheck className="w-5 h-5 text-[#0D9488] shrink-0 mt-0.5" />
+            <ShieldCheck className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
             <div>
-              <h2 className="font-display text-lg font-bold text-[#0F172A]">
-                Draft Notes Audit — Non-Vanilla Blocks Fixed
+              <h2 className="font-display text-lg font-bold text-[#18181B] dark:text-[#F4F4F5]">
+                Vanilla Audit — Verified Block Substitutions
               </h2>
-              <p className="text-xs text-[#475569] mt-0.5">
-                Draft reference notes for this build listed block variants that do not exist in Vanilla Minecraft. Every step has been corrected to 100% buildable Vanilla blocks:
+              <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] mt-0.5">
+                Every non-Vanilla draft material was replaced with buildable Vanilla Minecraft blocks:
               </p>
             </div>
           </div>
@@ -309,22 +322,24 @@ export const MaterialsView: React.FC<MaterialsViewProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-[#E2E8F0] text-[#475569]">
-                  <th className="py-2.5 pr-4 font-semibold">Draft Reference Mentioned</th>
-                  <th className="py-2.5 pr-4 font-semibold">Why It Fails in Vanilla</th>
-                  <th className="py-2.5 pr-4 font-semibold">Verified Vanilla Replacement</th>
-                  <th className="py-2.5 font-semibold">Where Used</th>
+                <tr className="border-b border-[#E5E7EB] dark:border-[#2B2B30] text-[#4B5563] dark:text-[#9CA3AF]">
+                  <th className="py-2.5 pr-4 font-semibold">Draft Reference</th>
+                  <th className="py-2.5 pr-4 font-semibold">Issue</th>
+                  <th className="py-2.5 pr-4 font-semibold">Verified Vanilla Block</th>
+                  <th className="py-2.5 font-semibold">Location</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EDF2F7]">
+              <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#28282C]">
                 {project.vanillaCorrections.map((fix) => (
                   <tr key={fix.draftText}>
-                    <td className="py-3 pr-4 font-medium text-[#B91C1C] line-through whitespace-nowrap">
+                    <td className="py-3 pr-4 font-medium text-red-600 dark:text-red-400 line-through whitespace-nowrap">
                       {fix.draftText}
                     </td>
-                    <td className="py-3 pr-4 text-[#475569]">{fix.issue}</td>
-                    <td className="py-3 pr-4 font-semibold text-[#0F766E]">{fix.vanillaFix}</td>
-                    <td className="py-3 text-[#64748B]">{fix.whereUsed}</td>
+                    <td className="py-3 pr-4 text-[#4B5563] dark:text-[#9CA3AF]">{fix.issue}</td>
+                    <td className="py-3 pr-4 font-semibold text-amber-700 dark:text-amber-400">
+                      {fix.vanillaFix}
+                    </td>
+                    <td className="py-3 text-[#6B7280] dark:text-[#A1A1AA]">{fix.whereUsed}</td>
                   </tr>
                 ))}
               </tbody>

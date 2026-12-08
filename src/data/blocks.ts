@@ -6,7 +6,16 @@ export type BlockCategory =
   | 'Treasure & Light'
   | 'Garden';
 
-export type BlockShape = 'cube' | 'slab' | 'pillar' | 'pane' | 'lantern' | 'rod' | 'flower' | 'fish';
+export type BlockShape =
+  | 'cube'
+  | 'slab'
+  | 'pillar'
+  | 'pane'
+  | 'lantern'
+  | 'rod'
+  | 'flower'
+  | 'fish'
+  | 'door';
 
 export interface VanillaBlockDef {
   id: string;
@@ -35,7 +44,8 @@ export interface VanillaBlockDef {
     | 'flower'
     | 'wall'
     | 'fish'
-    | 'bookshelf';
+    | 'bookshelf'
+    | 'door';
   roughness: number;
   metalness: number;
   transparent?: boolean;
@@ -803,6 +813,102 @@ export const VANILLA_BLOCKS: Record<string, VanillaBlockDef> = {
     metalness: 0.0,
     obtainTip: 'Craft 6 Oak Planks + 3 Books for warm library alcoves packed with colorful star charts and astronomy tomes.',
   },
+  black_concrete: {
+    id: 'black_concrete',
+    name: 'Black Concrete',
+    mcId: 'minecraft:black_concrete',
+    category: 'Structure',
+    color: '#1F242D',
+    secondaryColor: '#151921',
+    pattern: 'smooth',
+    roughness: 0.72,
+    metalness: 0.04,
+    obtainTip: 'Harden Black Concrete Powder in water (4 Sand + 4 Gravel + 1 Black Dye) for modern asphalt, structural columns, and bold architectural frames.',
+  },
+  sea_lantern: {
+    id: 'sea_lantern',
+    name: 'Sea Lantern',
+    mcId: 'minecraft:sea_lantern',
+    category: 'Treasure & Light',
+    color: '#C2F0F4',
+    secondaryColor: '#7EC8D4',
+    accentColor: '#F0FDFF',
+    pattern: 'glow',
+    roughness: 0.25,
+    metalness: 0.08,
+    emissive: '#8CE5F2',
+    emissiveIntensity: 0.55,
+    obtainTip: 'Craft 4 Prismarine Shards + 5 Prismarine Crystals (glows underwater inside pools, fountains, streetlights, and skyscraper lobbies).',
+  },
+  white_glass: {
+    id: 'white_glass',
+    name: 'White Stained Glass',
+    mcId: 'minecraft:white_stained_glass',
+    category: 'Glass',
+    color: '#EDF2F7',
+    secondaryColor: '#FFFFFF',
+    pattern: 'glass',
+    roughness: 0.14,
+    metalness: 0.04,
+    transparent: true,
+    opacity: 0.58,
+    obtainTip: 'Surround 1 White Dye with 8 Glass blocks (craft into White Stained Glass Panes for crisp high-rise balcony safety railings).',
+  },
+  iron_bars: {
+    id: 'iron_bars',
+    name: 'Iron Bars',
+    mcId: 'minecraft:iron_bars',
+    category: 'Structure',
+    color: '#8E98A6',
+    secondaryColor: '#5B6472',
+    pattern: 'chain',
+    roughness: 0.35,
+    metalness: 0.78,
+    shape: 'rod',
+    obtainTip: 'Craft 6 Iron Ingots in two horizontal rows for slender urban streetlight poles (or swap for Stone Brick Walls).',
+  },
+  dark_oak_door: {
+    id: 'dark_oak_door',
+    name: 'Dark Oak Door',
+    mcId: 'minecraft:dark_oak_door',
+    category: 'Structure',
+    color: '#4E331F',
+    secondaryColor: '#362113',
+    accentColor: '#E8B84B',
+    pattern: 'door',
+    roughness: 0.65,
+    metalness: 0.08,
+    shape: 'door',
+    obtainTip: 'Craft 6 Dark Oak Planks (2×3) for luxury double villa entrances, townhouse doors, and apartment suites (2 blocks tall in-game).',
+  },
+  spruce_door: {
+    id: 'spruce_door',
+    name: 'Spruce Door',
+    mcId: 'minecraft:spruce_door',
+    category: 'Structure',
+    color: '#735030',
+    secondaryColor: '#52371E',
+    accentColor: '#333A44',
+    pattern: 'door',
+    roughness: 0.7,
+    metalness: 0.1,
+    shape: 'door',
+    obtainTip: 'Craft 6 Spruce Planks (2×3) for cozy wooden cottages, timber chalets, and rustic porch entrances.',
+  },
+  glass_door: {
+    id: 'glass_door',
+    name: 'Modern Glass / Iron Door',
+    mcId: 'minecraft:iron_door',
+    category: 'Glass',
+    color: '#323A46',
+    secondaryColor: '#B8E2F4',
+    accentColor: '#F8FAFC',
+    pattern: 'door',
+    roughness: 0.25,
+    metalness: 0.45,
+    shape: 'door',
+    obtainTip: 'Use Iron Doors (with Pressure Plates / Buttons) or Birch/Mangrove Doors for sleek skyscraper lobby entries, elevator doors, and balcony exits.',
+  },
 };
 
 export interface VanillaCorrection {
@@ -1066,6 +1172,40 @@ export function drawBlockCanvas(block: VanillaBlockDef, size = 32): HTMLCanvasEl
       ctx.fillStyle = 'rgba(255,255,255,0.25)';
       ctx.fillRect((1 + i * 2.3) * px, 10.5 * px, 1.9 * px, 0.8 * px);
     }
+  } else if (block.pattern === 'door') {
+    // Crisp architectural Minecraft door: outer frame, inset panels/glazing, hinges, and handle
+    ctx.fillStyle = block.color;
+    ctx.fillRect(0, 0, size, size);
+    // Outer stile & rail border
+    ctx.fillStyle = sec;
+    ctx.fillRect(0, 0, size, px * 1.6);
+    ctx.fillRect(0, size - px * 1.6, size, px * 1.6);
+    ctx.fillRect(0, 0, px * 1.8, size);
+    ctx.fillRect(size - px * 1.8, 0, px * 1.8, size);
+    // Two recessed door panels (or glazed glass panes for glass_door)
+    const isGlazed = block.id === 'glass_door';
+    ctx.fillStyle = isGlazed ? sec : 'rgba(0,0,0,0.22)';
+    ctx.fillRect(3 * px, 2.5 * px, 10 * px, 5 * px);
+    ctx.fillRect(3 * px, 9 * px, 10 * px, 4.8 * px);
+    if (isGlazed) {
+      // Diagonal glass glint
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(4 * px, 3.5 * px, 3 * px, px);
+      ctx.fillRect(4 * px, 4.5 * px, px, 2 * px);
+      ctx.fillRect(9 * px, 10.5 * px, 2.5 * px, px);
+    } else {
+      // Inner wood panel bevel
+      ctx.fillStyle = block.color;
+      ctx.fillRect(3.8 * px, 3.2 * px, 8.4 * px, 3.6 * px);
+      ctx.fillRect(3.8 * px, 9.7 * px, 8.4 * px, 3.4 * px);
+    }
+    // Left iron hinges
+    ctx.fillStyle = '#1E293B';
+    ctx.fillRect(0.6 * px, 3 * px, 1.5 * px, 2.2 * px);
+    ctx.fillRect(0.6 * px, 11 * px, 1.5 * px, 2.2 * px);
+    // Right door handle / lever
+    ctx.fillStyle = acc;
+    ctx.fillRect(11.6 * px, 7.2 * px, 2.6 * px, 1.6 * px);
   }
 
   return canvas;

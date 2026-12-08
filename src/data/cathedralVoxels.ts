@@ -3,8 +3,9 @@ export interface Voxel {
   y: number;
   z: number;
   blockId: string;
-  stepId: number; // 1..12
+  stepId: number; // 1..N
   label?: string;
+  facing?: 'x' | 'z'; // Optional orientation for flush wall-aligned doors
 }
 
 /**

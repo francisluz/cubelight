@@ -4,6 +4,7 @@ import { CORAL_LIGHTHOUSE_PROJECT } from './coralLighthouse';
 import { JAPANESE_CONCRETE_DECK_PROJECT } from './japaneseConcreteDeck';
 import { LEGO_STORE_PROJECT } from './legoStore';
 import { CELESTIAL_OBSERVATORY_PROJECT } from './celestialObservatory';
+import { MODERN_RESORT_CITY_PROJECT } from './modernResortCity';
 import type { Voxel } from '../cathedralVoxels';
 import type { ManualStep } from '../manualSteps';
 import type {
@@ -19,6 +20,7 @@ export const BUILTIN_PROJECTS: BuildProject[] = [
   JAPANESE_CONCRETE_DECK_PROJECT,
   LEGO_STORE_PROJECT,
   CELESTIAL_OBSERVATORY_PROJECT,
+  MODERN_RESORT_CITY_PROJECT,
 ];
 
 export type CustomTemplateId = 'courtyard-plot' | 'watchtower' | 'pastel-pavilion';

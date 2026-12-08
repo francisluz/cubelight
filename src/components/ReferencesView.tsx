@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowUpRight, Grid2x2, Layers, Maximize2, X } from 'lucide-react';
+import { ArrowUpRight, Download, FileText, Grid2x2, Layers, Maximize2, X } from 'lucide-react';
 import type { ReferenceSheet } from '../data/manualSteps';
 import type { BuildProject } from '../types/project';
 
@@ -17,6 +17,7 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
   onOpenBlueprints,
 }) => {
   const sheets = project.referenceSheets;
+  const pdf = project.referencePdf;
   const [zoomed, setZoomed] = useState<ReferenceSheet | null>(() =>
     initialSheetIndex !== undefined && initialSheetIndex !== null
       ? sheets[initialSheetIndex] ?? null
@@ -43,11 +44,82 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
           Reference Concept Sheets
         </h1>
         <p className="text-sm text-[#475569] mt-0.5">
-          Visual architectural inspiration sheets paired with direct jumps to the matching Vanilla-verified 3D manual steps.
+          Visual architectural blueprints paired with direct jumps to the matching Vanilla-verified 3D manual steps.
         </p>
       </div>
 
-      {sheets.length === 0 ? (
+      {pdf && (
+        <article className="bg-white border border-[#DCE4EE] rounded-xl overflow-hidden">
+          <div className="px-5 py-4 border-b border-[#E2E8F0] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-lg bg-[#EFF6FF] border border-[#BFDBFE] flex items-center justify-center shrink-0 text-[#1D4ED8]">
+                <FileText className="w-4 h-4" />
+              </div>
+              <div>
+                <p className="text-xs text-[#64748B]">{pdf.subtitle}</p>
+                <h2 className="font-display text-lg font-bold text-[#0F172A]">{pdf.title}</h2>
+                <p className="text-xs text-[#475569] mt-0.5 max-w-3xl leading-relaxed">
+                  {pdf.caption}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <a
+                href={pdf.url}
+                download
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold hover:bg-[#1E293B] transition-colors whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Download Blueprint PDF</span>
+              </a>
+              <button
+                type="button"
+                onClick={onOpenBlueprints}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#DCE4EE] bg-white text-[#0F172A] text-xs font-semibold hover:border-[#0D9488] hover:text-[#0D9488] transition-colors whitespace-nowrap"
+              >
+                <Grid2x2 className="w-3.5 h-3.5" />
+                <span>2D Coordinate Grids</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-[#EFF4F9] border-b border-[#DCE4EE]">
+            <iframe
+              src={pdf.url}
+              title={pdf.title}
+              className="w-full h-[560px] border-0 block"
+            />
+          </div>
+
+          <div className="p-5">
+            <p className="text-xs font-semibold text-[#0F172A] mb-2.5">
+              Jump to Verified Vanilla 3D Build Steps
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+              {project.steps.map((step) => (
+                <button
+                  key={step.id}
+                  type="button"
+                  onClick={() => onJumpToStep(step.id)}
+                  className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg border border-[#DCE4EE] bg-[#F8FAFC] hover:border-[#0D9488] hover:bg-white text-left transition-colors"
+                >
+                  <div className="min-w-0">
+                    <span className="font-mono text-[11px] font-semibold text-[#0D9488] tabular-nums">
+                      Step {String(step.id).padStart(2, '0')}
+                    </span>
+                    <p className="text-xs font-medium text-[#0F172A] truncate">
+                      {step.shortLabel}
+                    </p>
+                  </div>
+                  <ArrowUpRight className="w-3.5 h-3.5 text-[#64748B] shrink-0" />
+                </button>
+              ))}
+            </div>
+          </div>
+        </article>
+      )}
+
+      {sheets.length === 0 && !pdf ? (
         <div className="bg-white border border-[#DCE4EE] rounded-xl p-8 text-center max-w-2xl mx-auto">
           <h2 className="font-display text-lg font-bold text-[#0F172A]">
             Procedural 3D &amp; 2D Blueprint Project
@@ -74,7 +146,7 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
             </button>
           </div>
         </div>
-      ) : (
+      ) : sheets.length > 0 ? (
         <div className="grid grid-cols-1 gap-6">
           {sheets.map((sheet) => {
             const isFailed = failedImages.has(sheet.id);
@@ -157,7 +229,7 @@ export const ReferencesView: React.FC<ReferencesViewProps> = ({
             );
           })}
         </div>
-      )}
+      ) : null}
 
       {/* Lightbox Modal for full-resolution inspection */}
       {zoomed && (

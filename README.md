@@ -26,6 +26,7 @@ Repository: [`francisluz/minecraft_builder`](https://github.com/francisluz/minec
 | **04** | **Concrete Deck & Japanese Garden** | Intermediate | `27 × 27 × 11` | 8 steps (2 phases) |
 | **05** | **Flagship LEGO Store & Giant Bricks** | Intermediate | `25 × 25 × 16` | 8 steps (2 phases) |
 | **06** | **Celestial Sky Observatory & Orrery** | Masterpiece | `35 × 35 × 46` | 12 steps (2 phases) |
+| **07** | **Modern Resort City** | Masterpiece | `79 × 70 × 56` | 16 steps (2 phases) |
 
 ## Local Development
 

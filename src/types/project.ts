@@ -60,6 +60,12 @@ export interface BuildProject {
   cameraPresets: CameraPresetDef[];
   blueprints: ProjectBlueprintDef[];
   referenceSheets: ReferenceSheet[];
+  referencePdf?: {
+    title: string;
+    subtitle: string;
+    url: string;
+    caption: string;
+  };
   vanillaCorrections: VanillaCorrection[];
   supportsRoseCustomizer?: boolean;
   isCustom?: boolean;
