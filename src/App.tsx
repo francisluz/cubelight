@@ -11,10 +11,13 @@ import { originOf, useCubelight, type CubelightStore } from './state/useCubeligh
 import { useEntrySync, type EntrySyncState } from './state/entrySync';
 import { AccountButton } from './components/shell/AccountButton';
 import type { BuildProject, SerializedCustomProject } from './types/project';
+import type { AiProject } from './lib/describe';
 
 const MaterialsScreen = lazy(() => import('./screens/MaterialsScreen').then((m) => ({ default: m.MaterialsScreen })));
 const LayerGridScreen = lazy(() => import('./screens/LayerGridScreen').then((m) => ({ default: m.LayerGridScreen })));
 const ImportScreen = lazy(() => import('./screens/ImportScreen').then((m) => ({ default: m.ImportScreen })));
+const NewProjectScreen = lazy(() => import('./screens/NewProjectScreen').then((m) => ({ default: m.NewProjectScreen })));
+const AiResultScreen = lazy(() => import('./screens/AiResultScreen').then((m) => ({ default: m.AiResultScreen })));
 const EditorScreen = lazy(() => import('./screens/EditorScreen').then((m) => ({ default: m.EditorScreen })));
 
 type Theme = 'dark' | 'light';
@@ -74,6 +77,7 @@ export default function App() {
   const projectId = 'projectId' in route ? route.projectId : undefined;
   const project = projectId ? store.getProject(projectId) : undefined;
   const isProjectRoute = route.name === 'build' || route.name === 'materials' || route.name === 'layers';
+  const isAiRoute = route.name === 'ai';
 
   // Opening a build records it for "Continue building".
   const openProject = store.actions.openProject;
@@ -83,8 +87,8 @@ export default function App() {
 
   // A link to a build that no longer exists goes back to the library.
   useEffect(() => {
-    if (isProjectRoute && !project) go({ name: 'library' }, { replace: true });
-  }, [isProjectRoute, project, go]);
+    if ((isProjectRoute || isAiRoute) && !project) go({ name: 'library' }, { replace: true });
+  }, [isProjectRoute, isAiRoute, project, go]);
 
   const saveAndOpen = useCallback(
     (raw: SerializedCustomProject) => {
@@ -109,7 +113,30 @@ export default function App() {
         onExport={() => exportProject(project.id)}
       />
     );
-  } else if (route.name === 'import' || route.name === 'new') {
+  } else if (route.name === 'new') {
+    screen = (
+      <NewProjectScreen
+        go={go}
+        phone={viewport === 'phone'}
+        onEntry={sync.onEntry}
+        signedIn={!!sync.visitor?.signedIn}
+        onCreated={(p) => {
+          store.actions.saveCustomProject(p);
+          go({ name: 'ai', projectId: p.id });
+        }}
+      />
+    );
+  } else if (route.name === 'ai' && project && store.rawById.get(project.id)?.ai) {
+    screen = (
+      <AiResultScreen
+        raw={store.rawById.get(project.id) as AiProject}
+        project={project}
+        go={go}
+        phone={viewport === 'phone'}
+        onSave={(p) => store.actions.saveCustomProject(p)}
+      />
+    );
+  } else if (route.name === 'import') {
     screen = (
       <ImportScreen
         go={go}

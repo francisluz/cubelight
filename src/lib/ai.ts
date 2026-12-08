@@ -15,6 +15,8 @@ export interface StepDigest {
   blockCount: number;
   topBlocks: { name: string; mcId: string; count: number }[];
   spatialHints: string[];
+  /** A name the step already has (Describe it); the writer keeps it. */
+  name?: string;
 }
 
 export interface ManualRequest {
@@ -166,9 +168,9 @@ export async function writeManual(req: ManualRequest): Promise<AiGeneratedManual
 
   const outline = await generateJson<Omit<AiGeneratedManualPayload, 'steps'> & { steps: { id: number; phase: number; shortLabel: string }[] }>({
     system: system(req.manualStyle),
-    prompt: `Name this build, group its steps into a few phases and name each step. Don't write step text yet.\n\n${JSON.stringify({
+    prompt: `Name this build, group its steps into a few phases and name each step (keep any name a step already has). Don't write step text yet.\n\n${JSON.stringify({
       ...context(req),
-      steps: req.steps.map((s) => ({ id: s.id, yMin: s.yMin, yMax: s.yMax, blockCount: s.blockCount, topBlocks: s.topBlocks.slice(0, 4), hints: s.spatialHints })),
+      steps: req.steps.map((s) => ({ id: s.id, name: s.name, yMin: s.yMin, yMax: s.yMax, blockCount: s.blockCount, topBlocks: s.topBlocks.slice(0, 4), hints: s.spatialHints })),
     })}`,
     schema: OUTLINE_SCHEMA,
   });
@@ -203,7 +205,7 @@ export async function writeManual(req: ManualRequest): Promise<AiGeneratedManual
         ...(t as StepText),
         id: d.id,
         phase: o?.phase ?? d.suggestedPhase,
-        shortLabel: o?.shortLabel || t?.shortLabel || `Step ${d.id}`,
+        shortLabel: d.name || o?.shortLabel || t?.shortLabel || `Step ${d.id}`,
       };
     }),
   };

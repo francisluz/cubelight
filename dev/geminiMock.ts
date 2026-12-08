@@ -56,7 +56,7 @@ export function mockGemini(body: Body) {
     };
   };
 
-  if (props.shapes) return wrap(mockPlan(p.idea ?? p.request ?? ''));
+  if (props.shapes) return wrap(mockPlan(body.contents[0]?.parts[0]?.text ?? ''));
   if (props.title && props.steps?.items?.properties?.instructions)
     return wrap({ title: p.title ?? 'Mock build', tagline: 'A build written by the mock AI.', difficulty: 'Starter', estimatedTime: '30–45 min', phases, steps: steps.map(text) });
   if (props.title)
@@ -66,13 +66,15 @@ export function mockGemini(body: Body) {
       difficulty: 'Intermediate',
       estimatedTime: '1–1.5 hrs',
       phases,
-      steps: steps.map((s, i) => ({ id: s.id, phase: phaseOf(i), shortLabel: names[i % names.length] })),
+      steps: steps.map((s, i) => ({ id: s.id, phase: phaseOf(i), shortLabel: s.name ?? names[i % names.length] })),
     });
   return wrap({ steps: steps.map(text) });
 }
 
-function mockPlan(idea: string) {
-  const big = /bigger|larger/i.test(idea);
+function mockPlan(prompt: string) {
+  const change = /Change it: (.*)/.exec(prompt)?.[1] ?? '';
+  const idea = /Idea: (.*)/.exec(prompt)?.[1] ?? prompt;
+  const big = /bigger|larger|wider/i.test(change);
   const w = big ? 11 : 9;
   return {
     title: /tea/i.test(idea) ? 'Cherry Tea House' : 'Little Cottage',
@@ -93,5 +95,6 @@ function mockPlan(idea: string) {
       { step: 3, name: 'Roof' },
       { step: 4, name: 'Lanterns and step' },
     ],
+    suggestions: ['Make it bigger', 'Spruce, not cherry', 'Add a chimney', 'Fewer steps'],
   };
 }

@@ -267,6 +267,8 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
                 done={r.done}
                 custom={!!r.project.isCustom}
                 editable={r.origin === 'editor' || r.origin === 'ai'}
+                ai={r.origin === 'ai'}
+                onAi={() => go({ name: 'ai', projectId: r.project.id })}
                 onOpen={() => go({ name: 'build', projectId: r.project.id })}
                 onEdit={() => go({ name: 'edit', projectId: r.project.id })}
                 onExport={() => onExport(r.project.id)}
@@ -342,12 +344,14 @@ const BuildCard: React.FC<{
   done: number;
   custom: boolean;
   editable: boolean;
+  ai: boolean;
+  onAi: () => void;
   onOpen: () => void;
   onEdit: () => void;
   onExport: () => void;
   onReset: () => void;
   onDelete: () => void;
-}> = ({ project, done, custom, editable, onOpen, onEdit, onExport, onReset, onDelete }) => {
+}> = ({ project, done, custom, editable, ai, onAi, onOpen, onEdit, onExport, onReset, onDelete }) => {
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -393,7 +397,8 @@ const BuildCard: React.FC<{
         </button>
         {menu && (
           <div role="menu" className="absolute right-0 top-9 z-20 w-44 overflow-hidden rounded-[10px] border border-line bg-raised py-1 text-[14px] shadow-xl">
-            {editable && <MenuItem onClick={onEdit}>Edit manual</MenuItem>}
+            {ai && <MenuItem onClick={onAi}>Change with AI</MenuItem>}
+            {editable && <MenuItem onClick={onEdit}>Edit by hand</MenuItem>}
             <MenuItem onClick={onExport}>Export file</MenuItem>
             {done > 0 && <MenuItem onClick={onReset}>Start over</MenuItem>}
             {custom && (

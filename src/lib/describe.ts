@@ -1,0 +1,352 @@
+import { VANILLA_BLOCKS } from '../data/blocks';
+import type { Voxel } from '../data/cathedralVoxels';
+import type { AiGeneratedManualPayload } from '../utils/schematicParser';
+import type { SerializedCustomProject } from '../types/project';
+import { projectFromManual, digestsFromVoxels } from '../utils/importManual';
+import { writeManual, type ManualStyle } from './ai';
+import { generateJson } from './gemini';
+
+/**
+ * Describe it: the model doesn't list blocks. It returns a small plan of
+ * shapes (box, cylinder, roof, stairs, fill), each with a block and a step.
+ * The app turns the plan into blocks, checks the size cap and the block list,
+ * then the manual writer names the phases and writes the step text.
+ * "Change something" sends the plan plus the request back and makes a new version.
+ */
+
+export type ShapeKind = 'box' | 'cylinder' | 'roof' | 'stairs' | 'fill';
+
+export interface Shape {
+  kind: ShapeKind;
+  block: string;
+  step: number;
+  x: number;
+  y: number;
+  z: number;
+  width: number;
+  height: number;
+  length: number;
+  hollow?: boolean;
+  axis?: 'x' | 'z';
+  note?: string;
+}
+
+export interface BuildPlan {
+  title: string;
+  tagline: string;
+  steps: { step: number; name: string }[];
+  shapes: Shape[];
+  suggestions?: string[];
+}
+
+export type SizeChoice = 'small' | 'medium' | 'large';
+export const SIZES: Record<SizeChoice, { label: string; span: number; height: number }> = {
+  small: { label: 'Small · ~15 × 15', span: 15, height: 16 },
+  medium: { label: 'Medium · ~30 × 30', span: 30, height: 24 },
+  large: { label: 'Large · ~50 × 50', span: 50, height: 32 },
+};
+export const STYLES = ['Cottage', 'Japanese', 'Medieval', 'Modern', 'Fantasy', 'Underwater'] as const;
+
+/** About an afternoon's build for a family. */
+export const BLOCK_CAP = 4000;
+const MAX_SHAPES = 32;
+
+/** Rare, far-away or decorative-only blocks left out of "easy to get in survival". */
+const HARD_IN_SURVIVAL = new Set([
+  'gold_block',
+  'diamond_block',
+  'emerald_block',
+  'amethyst_block',
+  'end_rod',
+  'purpur_block',
+  'prismarine_bricks',
+  'sea_lantern',
+  'smooth_quartz',
+  'glowstone',
+  'oxidized_copper',
+]);
+/** Never offered: not placeable as blocks. */
+const NEVER = new Set(['koi_orange', 'koi_gold']);
+
+export function allowedBlocks(survival: boolean): string[] {
+  return Object.keys(VANILLA_BLOCKS).filter((id) => !NEVER.has(id) && !(survival && HARD_IN_SURVIVAL.has(id)));
+}
+
+function planSchema(blocks: string[]) {
+  const int = { type: 'INTEGER' };
+  return {
+    type: 'OBJECT',
+    properties: {
+      title: { type: 'STRING', description: '2–4 word name.' },
+      tagline: { type: 'STRING', description: 'One plain sentence.' },
+      steps: {
+        type: 'ARRAY',
+        description: '4 to 8 build steps, bottom to top, in the order a player builds.',
+        items: { type: 'OBJECT', properties: { step: int, name: { type: 'STRING', description: '2–4 words, e.g. "Stone footing".' } }, required: ['step', 'name'] },
+      },
+      shapes: {
+        type: 'ARRAY',
+        description: `At most ${MAX_SHAPES} shapes. Later shapes replace blocks of earlier ones where they overlap (windows, doors, trim).`,
+        items: {
+          type: 'OBJECT',
+          properties: {
+            kind: { type: 'STRING', enum: ['box', 'cylinder', 'roof', 'stairs', 'fill'] },
+            block: { type: 'STRING', enum: blocks },
+            step: int,
+            x: { type: 'INTEGER', description: 'Lowest X corner.' },
+            y: { type: 'INTEGER', description: 'Bottom layer; the ground is Y 0.' },
+            z: { type: 'INTEGER', description: 'Lowest Z corner.' },
+            width: { type: 'INTEGER', description: 'Size along X.' },
+            height: { type: 'INTEGER', description: 'Layers tall.' },
+            length: { type: 'INTEGER', description: 'Size along Z.' },
+            hollow: { type: 'BOOLEAN', description: 'box and cylinder: walls only.' },
+            axis: { type: 'STRING', enum: ['x', 'z'], description: 'roof: ridge direction. stairs: the direction they climb.' },
+          },
+          required: ['kind', 'block', 'step', 'x', 'y', 'z', 'width', 'height', 'length'],
+        },
+      },
+      suggestions: {
+        type: 'ARRAY',
+        description: 'Four short changes the builder might ask for next, 2–4 words each, e.g. "Add a bridge".',
+        items: { type: 'STRING' },
+      },
+    },
+    required: ['title', 'tagline', 'steps', 'shapes', 'suggestions'],
+  };
+}
+
+const SHAPE_RULES = [
+  'Shapes:',
+  '- fill: a solid block of width × height × length.',
+  '- box: like fill; hollow: true keeps only the four walls (no floor or ceiling).',
+  '- cylinder: an upright cylinder inside the width × length footprint; hollow: true keeps the ring.',
+  '- roof: a gable roof over the footprint from layer y, rising one layer per block inward from both eaves, up to height layers; axis is the ridge direction. Gable ends are closed.',
+  '- stairs: a solid staircase, one block higher each block along axis, width wide, length long, at most height tall.',
+  'Coordinates: the ground is Y 0 and the build is centred on X 0, Z 0. Use whole numbers.',
+  'Build bottom to top. Put floors, walls, roof and details in separate steps. Leave door and window openings by placing door or glass shapes after the walls.',
+];
+
+function planSystem(opts: DescribeOptions) {
+  const size = SIZES[opts.size];
+  return [
+    'You design small Minecraft builds for Cubelight, an app that turns them into step-by-step manuals a family can follow.',
+    'Return only JSON that matches the schema: a plan of simple shapes, not a list of blocks.',
+    `The build fits in about ${size.span} × ${size.span} blocks and at most ${size.height} layers, and uses no more than about ${BLOCK_CAP} blocks in all: prefer hollow walls to solid ones.`,
+    opts.survival ? 'Use only blocks that are easy to get in survival (the block list is already limited to them).' : '',
+    opts.bothEditions ? 'It must build the same way in Java and Bedrock: no redstone, no command blocks.' : '',
+    ...SHAPE_RULES,
+    'Plain words in names. No brand names.',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+export interface DescribeOptions {
+  idea: string;
+  size: SizeChoice;
+  style?: string;
+  survival: boolean;
+  bothEditions: boolean;
+}
+
+/** Turns a plan into blocks: later shapes win where they overlap, everything is clamped to the size, capped at BLOCK_CAP. */
+export function voxelize(plan: BuildPlan, size: SizeChoice, survival: boolean): { voxels: Voxel[]; trimmed: number } {
+  const span = SIZES[size].span;
+  const half = Math.ceil(span / 2) + 3;
+  const maxY = SIZES[size].height + 4;
+  const allowed = new Set(allowedBlocks(survival));
+  const cells = new Map<string, Voxel>();
+  const stepIds = new Set(plan.steps.map((s) => s.step));
+  const fallbackStep = Math.min(...Array.from(stepIds), 1);
+
+  const put = (x: number, y: number, z: number, s: Shape) => {
+    if (Math.abs(x) > half || Math.abs(z) > half || y < 0 || y > maxY) return;
+    const blockId = allowed.has(s.block) ? s.block : 'stone_bricks';
+    cells.set(`${x},${y},${z}`, { x, y, z, blockId, stepId: stepIds.has(s.step) ? s.step : fallbackStep, label: s.note });
+  };
+
+  for (const raw of plan.shapes.slice(0, MAX_SHAPES * 2)) {
+    const s = {
+      ...raw,
+      x: Math.round(raw.x),
+      y: Math.max(0, Math.round(raw.y)),
+      z: Math.round(raw.z),
+      width: Math.max(1, Math.min(span + 4, Math.round(raw.width))),
+      height: Math.max(1, Math.min(maxY, Math.round(raw.height))),
+      length: Math.max(1, Math.min(span + 4, Math.round(raw.length))),
+    };
+    const x1 = s.x + s.width - 1;
+    const z1 = s.z + s.length - 1;
+    if (s.kind === 'fill' || (s.kind === 'box' && !s.hollow)) {
+      for (let y = s.y; y < s.y + s.height; y++) for (let x = s.x; x <= x1; x++) for (let z = s.z; z <= z1; z++) put(x, y, z, s);
+    } else if (s.kind === 'box') {
+      for (let y = s.y; y < s.y + s.height; y++)
+        for (let x = s.x; x <= x1; x++) for (let z = s.z; z <= z1; z++) if (x === s.x || x === x1 || z === s.z || z === z1) put(x, y, z, s);
+    } else if (s.kind === 'cylinder') {
+      const cx = s.x + (s.width - 1) / 2;
+      const cz = s.z + (s.length - 1) / 2;
+      const rx = s.width / 2;
+      const rz = s.length / 2;
+      const inside = (x: number, z: number) => ((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2 <= 1.0001;
+      for (let y = s.y; y < s.y + s.height; y++)
+        for (let x = s.x; x <= x1; x++)
+          for (let z = s.z; z <= z1; z++) {
+            if (!inside(x, z)) continue;
+            const edge = !inside(x + 1, z) || !inside(x - 1, z) || !inside(x, z + 1) || !inside(x, z - 1);
+            if (!s.hollow || edge) put(x, y, z, s);
+          }
+    } else if (s.kind === 'roof') {
+      const ridgeX = s.axis ? s.axis === 'x' : s.width >= s.length;
+      const across = ridgeX ? s.length : s.width;
+      for (let i = 0; i < s.height; i++) {
+        const lo = i;
+        const hi = across - 1 - i;
+        if (lo > hi) break;
+        const top = i === s.height - 1 || hi - lo <= 1;
+        const y = s.y + i;
+        for (let a = lo; a <= hi; a++) {
+          const slope = a === lo || a === hi;
+          for (let b = 0; b < (ridgeX ? s.width : s.length); b++) {
+            const gable = b === 0 || b === (ridgeX ? s.width : s.length) - 1;
+            if (!(slope || top || gable)) continue;
+            if (ridgeX) put(s.x + b, y, s.z + a, s);
+            else put(s.x + a, y, s.z + b, s);
+          }
+        }
+      }
+    } else if (s.kind === 'stairs') {
+      const alongX = (s.axis ?? 'z') === 'x';
+      const run = alongX ? s.width : s.length;
+      const wide = alongX ? s.length : s.width;
+      for (let i = 0; i < run; i++) {
+        const h = Math.min(i + 1, s.height);
+        for (let k = 0; k < wide; k++)
+          for (let y = s.y; y < s.y + h; y++) {
+            if (alongX) put(s.x + i, y, s.z + k, s);
+            else put(s.x + k, y, s.z + i, s);
+          }
+      }
+    }
+  }
+
+  // Order by step, then bottom to top, and keep the first BLOCK_CAP.
+  const all = Array.from(cells.values()).sort((a, b) => a.stepId - b.stepId || a.y - b.y);
+  const voxels = all.slice(0, BLOCK_CAP);
+  return { voxels, trimmed: all.length - voxels.length };
+}
+
+async function planFrom(prompt: string, opts: DescribeOptions): Promise<BuildPlan> {
+  const plan = await generateJson<BuildPlan>({ system: planSystem(opts), prompt, schema: planSchema(allowedBlocks(opts.survival)), temperature: 0.8 });
+  if (!Array.isArray(plan?.shapes) || plan.shapes.length === 0 || !Array.isArray(plan.steps) || plan.steps.length === 0) {
+    throw new Error('The AI sent back an empty plan. Try again, or say a little more about the build.');
+  }
+  plan.steps.sort((a, b) => a.step - b.step);
+  return plan;
+}
+
+export interface AiVersion {
+  label: string;
+  plan: BuildPlan;
+  manual: AiGeneratedManualPayload;
+  createdAt: number;
+  trimmed?: number;
+}
+
+export interface AiMeta {
+  idea: string;
+  options: DescribeOptions;
+  versions: AiVersion[];
+  current: number;
+}
+
+export type Progress = (status: string) => void;
+
+async function versionFrom(plan: BuildPlan, opts: DescribeOptions, label: string, style: ManualStyle, onStatus: Progress, request?: string) {
+  onStatus('Placing the blocks…');
+  const { voxels, trimmed } = voxelize(plan, opts.size, opts.survival);
+  if (voxels.length === 0) throw new Error("The plan didn't place any blocks. Try again.");
+  const names = new Map(plan.steps.map((s) => [s.step, s.name]));
+  const digests = digestsFromVoxels(voxels, names);
+  onStatus('Writing the steps…');
+  const manual = await writeManual({
+    fileName: plan.title,
+    format: 'Described with AI',
+    customTitle: plan.title,
+    idea: request ? `${opts.idea}\nThen: ${request}` : opts.idea,
+    dimensions: dims(voxels),
+    totalBlocks: voxels.length,
+    paletteSummary: palette(voxels),
+    manualStyle: style,
+    steps: digests,
+  });
+  const version: AiVersion = { label, plan, manual: { ...manual, title: plan.title }, createdAt: Date.now(), trimmed };
+  return { version, voxels, digests };
+}
+
+function dims(voxels: Voxel[]) {
+  const xs = voxels.map((v) => v.x);
+  const ys = voxels.map((v) => v.y);
+  const zs = voxels.map((v) => v.z);
+  return {
+    width: Math.max(...xs) - Math.min(...xs) + 1,
+    height: Math.max(...ys) - Math.min(...ys) + 1,
+    length: Math.max(...zs) - Math.min(...zs) + 1,
+  };
+}
+
+function palette(voxels: Voxel[]) {
+  const c = new Map<string, number>();
+  for (const v of voxels) c.set(v.blockId, (c.get(v.blockId) ?? 0) + 1);
+  return Array.from(c.entries())
+    .sort((a, b) => b[1] - a[1])
+    .map(([id, count]) => ({ name: VANILLA_BLOCKS[id]?.name ?? id, mcId: VANILLA_BLOCKS[id]?.mcId ?? id, count }));
+}
+
+export type AiProject = SerializedCustomProject & { ai: AiMeta };
+
+/** Rebuilds the project's blocks and steps from one of its versions. */
+export function projectAtVersion(base: AiProject, index: number): AiProject {
+  const v = base.ai.versions[index];
+  const { voxels } = voxelize(v.plan, base.ai.options.size, base.ai.options.survival);
+  const digests = digestsFromVoxels(voxels, new Map(v.plan.steps.map((s) => [s.step, s.name])));
+  const built = projectFromManual(v.manual, digests, voxels, base.id);
+  return { ...built, origin: 'ai', ai: { ...base.ai, current: index } };
+}
+
+/** New manual from an idea: plan, blocks, then step text. */
+export async function describeBuild(opts: DescribeOptions, onStatus: Progress): Promise<AiProject> {
+  onStatus('Planning the shapes…');
+  const prompt = [
+    `Idea: ${opts.idea}`,
+    opts.style ? `Style: ${opts.style}` : '',
+    `Size: ${SIZES[opts.size].label}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+  const plan = await planFrom(prompt, opts);
+  const style: ManualStyle = /kid|child|son|daughter|year-old|family/i.test(opts.idea) ? 'beginner-coop' : 'survival';
+  const { version, voxels, digests } = await versionFrom(plan, opts, 'first try', style, onStatus);
+  const id = `ai-${Date.now()}`;
+  const project = projectFromManual(version.manual, digests, voxels, id);
+  return { ...project, origin: 'ai', ai: { idea: opts.idea, options: opts, versions: [version], current: 0 } };
+}
+
+/** "Change something": the current plan plus the request makes a new version. */
+export async function changeBuild(base: AiProject, request: string, onStatus: Progress): Promise<AiProject> {
+  onStatus('Changing the plan…');
+  const current = base.ai.versions[base.ai.current];
+  const plan = await planFrom(
+    [
+      `The builder's idea: ${base.ai.idea}`,
+      `The current plan: ${JSON.stringify({ title: current.plan.title, steps: current.plan.steps, shapes: current.plan.shapes })}`,
+      `Change it: ${request}`,
+      'Return the whole new plan. Keep what the builder did not ask to change.',
+    ].join('\n\n'),
+    base.ai.options
+  );
+  const style: ManualStyle = /kid|child|son|daughter|year-old|family/i.test(base.ai.idea) ? 'beginner-coop' : 'survival';
+  const label = request.length > 22 ? `${request.slice(0, 20).trim()}…` : request;
+  const { version } = await versionFrom(plan, base.ai.options, label.toLowerCase(), style, onStatus, request);
+  const next: AiProject = { ...base, ai: { ...base.ai, versions: [...base.ai.versions, version] } };
+  return projectAtVersion(next, next.ai.versions.length - 1);
+}

@@ -1,6 +1,7 @@
 import type { VanillaCorrection } from '../data/blocks';
 import type { Voxel } from '../data/cathedralVoxels';
 import type { ManualStep } from '../data/manualSteps';
+import type { AiMeta } from '../lib/describe';
 
 export type ProjectDifficulty = 'Starter' | 'Intermediate' | 'Masterpiece';
 
@@ -88,6 +89,8 @@ export interface SerializedCustomProject {
   origin?: ManualOrigin;
   /** Source file name for imports. */
   sourceFile?: string;
+  /** Describe it: the idea, options and every version's plan and text. */
+  ai?: AiMeta;
   updatedAt?: number;
   title: string;
   tagline: string;
