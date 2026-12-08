@@ -214,7 +214,7 @@ export const VANILLA_BLOCKS: Record<string, VanillaBlockDef> = {
     pattern: 'gold',
     roughness: 0.22,
     metalness: 0.82,
-    obtainTip: '9 Gold Ingots in crafting table. Used for trim bands, rose window spokes, and spires.',
+    obtainTip: 'Craft 9 Gold Ingots in a crafting table.',
   },
   diamond_block: {
     id: 'diamond_block',
@@ -495,7 +495,7 @@ export const VANILLA_BLOCKS: Record<string, VanillaBlockDef> = {
     pattern: 'grass',
     roughness: 0.9,
     metalness: 0.0,
-    obtainTip: 'Clear a flat 37×58 sunny meadow (Silk Touch to move Grass Blocks).',
+    obtainTip: 'Mine it with a Silk Touch tool, or let grass spread onto dirt placed next to grass.',
   },
   oak_log: {
     id: 'oak_log',

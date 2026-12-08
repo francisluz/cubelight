@@ -60,7 +60,7 @@ export function fallbackManual(parsed: ParsedSchematic, plan: SlicedSchematicPla
         kidJob: 'Hand over the next block and check the corners match the picture.',
         instructions: d.topBlocks.slice(0, 3).map((b) => ({
           title: `Place ${b.count} ${b.name.toLowerCase()}`,
-          detail: VANILLA_BLOCKS[b.mcId.replace('minecraft:', '')]?.obtainTip ?? '',
+          detail: `${b.count} ${b.name.toLowerCase()} on ${d.yMin === d.yMax ? `layer Y ${d.yMin}` : `layers Y ${d.yMin} to ${d.yMax}`}, inside the area below.`,
           coords,
         })),
       };
