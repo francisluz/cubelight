@@ -7,6 +7,7 @@ import {
   Layers,
   Maximize2,
   RotateCcw,
+  Sparkles,
   Trash2,
   Upload,
   X,
@@ -27,6 +28,7 @@ interface ProjectLibraryViewProps {
   isCreateModalOpen: boolean;
   onOpenCreateModal: () => void;
   onCloseCreateModal: () => void;
+  onOpenSchematicModal: () => void;
   onSelectProject: (projectId: string, launchFocus?: boolean) => void;
   onOpenOverview: (projectId: string) => void;
   onCreateProject: (params: {
@@ -77,6 +79,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
   isCreateModalOpen,
   onOpenCreateModal,
   onCloseCreateModal,
+  onOpenSchematicModal,
   onSelectProject,
   onOpenOverview,
   onCreateProject,
@@ -243,7 +246,7 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <input
               ref={fileInputRef}
               type="file"
@@ -253,18 +256,26 @@ export const ProjectLibraryView: React.FC<ProjectLibraryViewProps> = ({
             />
             <button
               type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#D4D4D8] dark:border-[#38383E] bg-[#F4F4F5] dark:bg-[#222226] text-[#18181B] dark:text-[#E5E7EB] text-xs font-semibold hover:border-amber-500 transition-colors whitespace-nowrap"
+              onClick={onOpenSchematicModal}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition-colors whitespace-nowrap"
             >
-              <Upload className="w-3.5 h-3.5 text-[#6B7280] dark:text-[#9CA3AF]" />
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Import .schem / .litematic</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-black/12 dark:border-white/12 bg-white/65 dark:bg-white/[0.05] text-[#18181B] dark:text-[#E5E7EB] text-xs font-semibold hover:border-amber-500 transition-colors whitespace-nowrap"
+            >
+              <Upload className="w-3.5 h-3.5 text-[#6B7280] dark:text-[#A1A1AA]" />
               <span>Import JSON</span>
             </button>
             <button
               type="button"
               onClick={onOpenCreateModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-black/12 dark:border-white/12 bg-white/65 dark:bg-white/[0.05] text-[#18181B] dark:text-[#E5E7EB] text-xs font-semibold hover:border-amber-500 transition-colors whitespace-nowrap"
             >
-              <FolderPlus className="w-3.5 h-3.5" />
+              <FolderPlus className="w-3.5 h-3.5 text-amber-500" />
               <span>New Project</span>
             </button>
           </div>

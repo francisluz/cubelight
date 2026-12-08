@@ -87,9 +87,10 @@ export interface SerializedCustomProject {
   tagline: string;
   difficulty: ProjectDifficulty;
   estimatedTime: string;
+  phases?: PhaseDef[];
   steps: {
     id: number;
-    phase: 1 | 2;
+    phase: number;
     stageNumber: number;
     shortLabel: string;
     title: string;

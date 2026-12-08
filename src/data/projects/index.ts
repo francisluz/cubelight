@@ -290,12 +290,15 @@ export function hydrateCustomProject(raw: SerializedCustomProject, indexNumber: 
     };
   });
 
-  const phaseIds = Array.from(new Set(steps.map((s) => s.phase))).sort();
-  const phases = phaseIds.map((pid) => ({
-    id: pid,
-    title: pid === 1 ? 'Phase 1 · Foundation & Structure' : `Phase ${pid} · Roof & Finishing`,
-    stageRange: `Phase ${pid}`,
-  }));
+  const phaseIds = Array.from(new Set(steps.map((s) => s.phase))).sort((a, b) => a - b);
+  const phases =
+    raw.phases && raw.phases.length > 0
+      ? raw.phases
+      : phaseIds.map((pid) => ({
+          id: pid,
+          title: pid === 1 ? 'Phase 1 · Foundation & Structure' : `Phase ${pid} · Roof & Finishing`,
+          stageRange: `Phase ${pid}`,
+        }));
 
   const heroPalette = Array.from(paletteSet).slice(0, 5);
   while (heroPalette.length < 5) heroPalette.push('smooth_quartz');

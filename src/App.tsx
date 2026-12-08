@@ -6,6 +6,7 @@ import {
   Moon,
   PanelLeftOpen,
   PanelRightOpen,
+  Sparkles,
   Sun,
   X,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ import { BuildOverviewView } from './components/BuildOverviewView';
 import { MaterialsView } from './components/MaterialsView';
 import { BlueprintsView } from './components/BlueprintsView';
 import { BuildEditorView } from './components/BuildEditorView';
+import { SchematicImportModal } from './components/SchematicImportModal';
 import { tallyBlocks } from './data/cathedralVoxels';
 import {
   BUILTIN_PROJECTS,
@@ -158,6 +160,7 @@ export default function App() {
   const [highlightedBlockId, setHighlightedBlockId] = useState<string | null>(null);
   const [activeBlueprintId, setActiveBlueprintId] = useState<string>('floorplan');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState<boolean>(false);
+  const [isSchematicModalOpen, setIsSchematicModalOpen] = useState<boolean>(false);
   const [shortcutsOpen, setShortcutsOpen] = useState<boolean>(false);
 
   // Resizable & collapsible desktop sidebars + tablet drawers
@@ -469,6 +472,15 @@ export default function App() {
     setHighlightedBlockId(null);
   };
 
+  const handleSchematicImported = (raw: SerializedCustomProject, launchFocus: boolean) => {
+    setCustomProjects((prev) => [...prev, raw]);
+    setActiveProjectId(raw.id);
+    setHighlightedBlockId(null);
+    setActiveScreen('workspace');
+    setIsFocusMode(launchFocus);
+    setUiHidden(false);
+  };
+
   const handleExportProject = (projectId: string) => {
     const proj = allProjects.find((p) => p.id === projectId);
     if (!proj) return;
@@ -641,6 +653,17 @@ export default function App() {
                 <Moon className="w-3.5 h-3.5" />
               </button>
             </div>
+
+            {/* Quick Schematic (.schem / .litematic) AI Importer */}
+            <button
+              type="button"
+              onClick={() => setIsSchematicModalOpen(true)}
+              title="Import .litematic / .schem & generate AI manual"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border border-black/10 dark:border-white/10 bg-white/60 dark:bg-white/[0.05] text-[#18181B] dark:text-[#E5E7EB] hover:border-amber-500 hover:text-amber-600 dark:hover:text-amber-400 text-xs font-medium transition-colors whitespace-nowrap"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+              <span className="hidden lg:inline">Import</span>
+            </button>
 
             {/* Keyboard Shortcuts Quick Reference */}
             <button
@@ -870,6 +893,7 @@ export default function App() {
               isCreateModalOpen={isCreateModalOpen}
               onOpenCreateModal={() => setIsCreateModalOpen(true)}
               onCloseCreateModal={() => setIsCreateModalOpen(false)}
+              onOpenSchematicModal={() => setIsSchematicModalOpen(true)}
               onSelectProject={handleSelectProject}
               onOpenOverview={handleOpenProjectOverview}
               onCreateProject={handleCreateCustomProject}
@@ -982,6 +1006,12 @@ export default function App() {
           </div>
         </div>
       )}
+      {/* Schematic (.litematic / .schem / .nbt) + Gemini AI Manual Studio */}
+      <SchematicImportModal
+        isOpen={isSchematicModalOpen}
+        onClose={() => setIsSchematicModalOpen(false)}
+        onImportReady={handleSchematicImported}
+      />
     </div>
   );
 }

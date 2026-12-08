@@ -5,9 +5,9 @@ export interface StepInstruction {
 }
 
 export interface ManualStep {
-  id: number; // 1..12
-  phase: 1 | 2;
-  stageNumber: number; // 1..8
+  id: number;
+  phase: number;
+  stageNumber: number;
   shortLabel: string;
   title: string;
   subtitle: string;
