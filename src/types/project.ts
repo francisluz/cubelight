@@ -76,6 +76,8 @@ export interface ProjectProgressState {
   roseOverrides?: RoseOverrides;
   /** When the build was last opened (ms), for "Continue building". */
   lastOpenedAt?: number;
+  /** Last change (ms), for merging copies from other devices. */
+  updatedAt?: number;
 }
 
 /** Where a manual under My manuals came from. */

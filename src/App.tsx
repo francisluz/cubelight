@@ -8,6 +8,8 @@ import { LibraryScreen } from './screens/LibraryScreen';
 import { BuildScreen, useBuildContext } from './screens/BuildScreen';
 import { useRoute, useViewport, type Route } from './state/router';
 import { originOf, useCubelight, type CubelightStore } from './state/useCubelight';
+import { useEntrySync, type EntrySyncState } from './state/entrySync';
+import { AccountButton } from './components/shell/AccountButton';
 import type { BuildProject, SerializedCustomProject } from './types/project';
 
 const MaterialsScreen = lazy(() => import('./screens/MaterialsScreen').then((m) => ({ default: m.MaterialsScreen })));
@@ -52,6 +54,7 @@ export function downloadJson(name: string, data: unknown) {
 
 export default function App() {
   const store = useCubelight();
+  const sync = useEntrySync(store);
   const { route, go } = useRoute();
   const viewport = useViewport();
   const [theme, toggleTheme] = useTheme();
@@ -102,6 +105,7 @@ export default function App() {
         go={go}
         theme={theme}
         viewport={viewport}
+        sync={sync}
         onExport={() => exportProject(project.id)}
       />
     );
@@ -122,6 +126,7 @@ export default function App() {
         key={route.projectId ?? 'new'}
         initial={raw}
         go={go}
+        savedNote={sync.visitor?.signedIn ? 'Saved to your account' : 'Saved on this device'}
         onSave={(p) => store.actions.saveCustomProject({ ...p, origin: p.origin ?? 'editor' })}
         onExport={(p) => downloadJson(`${p.id}.cubelight.json`, p)}
       />
@@ -135,6 +140,7 @@ export default function App() {
         onToggleTheme={toggleTheme}
         onExport={exportProject}
         phone={viewport === 'phone'}
+        account={<AccountButton sync={sync} compact={viewport === 'phone'} />}
         onDropFile={(f) => {
           setPendingFile(f);
           go({ name: 'import' });
@@ -158,8 +164,9 @@ const ProjectScreens: React.FC<{
   go: (r: Route) => void;
   theme: Theme;
   viewport: 'phone' | 'tablet' | 'desktop';
+  sync: EntrySyncState;
   onExport: () => void;
-}> = ({ store, project, route, go, theme, viewport, onExport }) => {
+}> = ({ store, project, route, go, theme, viewport, sync, onExport }) => {
   const ctx = useBuildContext(store, project);
   const origin = originOf(project, store.rawById.get(project.id));
   const crumbs = useMemo(
@@ -200,6 +207,13 @@ const ProjectScreens: React.FC<{
         onBack={() => go({ name: 'library' })}
         onExport={onExport}
         topBar={topBar}
+        phoneLinkNote={
+          !sync.onEntry
+            ? 'Progress is kept in each browser on its own here.'
+            : sync.visitor?.signedIn
+              ? 'You’re signed in: sign in with the same Entry account on the phone and both stay on the same step.'
+              : 'Sign in with Entry on both devices to keep them on the same step.'
+        }
       />
     );
   }

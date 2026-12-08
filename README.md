@@ -31,17 +31,28 @@ Not an official Minecraft product. Not approved by or associated with Mojang or 
 ## Run it locally
 
 ```bash
-bun install        # or npm install
+bun install            # or npm install
 cp .env.example .env   # then put your Gemini key in .env
-bun run dev        # http://localhost:3000
+bun run dev            # http://localhost:3000 (PORT=3141 bun run dev for another port)
 ```
 
-The AI features need `GEMINI_API_KEY` in `.env`. Everything else works without it.
+`bun run dev:mock` answers AI calls with canned text (dev/geminiMock.ts), for working on the UI without a key or credit. Everything but the AI works without a key.
 
 ```bash
 bun run lint    # type check
-bun run build   # static bundle in dist/
+bun run build   # static bundle in dist/, then checks it against the Entry Apps contract
 ```
+
+## How it runs on Entry
+
+Cubelight is an [Entry App](https://entry.fyi): a static bundle (`dist/`) with `entry-app.json` at its root. There's no server.
+
+- **AI** goes through `entry.fetch` with the app secret `GEMINI_API_KEY`, which Entry sends to `generativelanguage.googleapis.com` as the `x-goog-api-key` header. The key never reaches the browser. On localhost the same calls go to a dev-only proxy (`dev/geminiProxy.ts`) that reads `.env`. Each call stays under Entry's 15-second limit: bigger builds are written as an outline call plus small parallel calls.
+- **Data**: anonymous visitors keep everything in their browser. After Sign in with Entry, builds, progress and gathered blocks sync through three `visitor` collections (`builds`, `build_parts`, `progress`), newest change wins (`src/state/entrySync.ts`).
+- **Schematics** are read in the browser; nothing is uploaded.
+- Fonts and samples are in the bundle, so `connect` is empty.
+
+`bun run check:entry` runs the bundle checks again; when the Entry source is on this machine it also runs Entry's own `checkBundle` and `checkAppManifest`. `npx tsx scripts/entry-emulator.ts` serves `dist/` like an Entry app origin (Entry's SDK, its mock data API and its content policy) on port 4310 for testing sign-in and sync.
 
 ## Licence
 

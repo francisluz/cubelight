@@ -82,9 +82,17 @@ export function useCubelight() {
     [progressByProject]
   );
 
-  const updateProgress = useCallback((id: string, updater: (prev: ProjectProgressState) => ProjectProgressState) => {
-    setProgressByProject((prev) => ({ ...prev, [id]: updater({ ...defaultProgress(), ...prev[id] }) }));
-  }, []);
+  /** `touch: false` for bookkeeping that shouldn't win a merge against a real change made elsewhere. */
+  const updateProgress = useCallback(
+    (id: string, updater: (prev: ProjectProgressState) => ProjectProgressState, touch = true) => {
+      setProgressByProject((prev) => {
+        const before = { ...defaultProgress(), ...prev[id] };
+        const after = updater(before);
+        return { ...prev, [id]: touch ? { ...after, updatedAt: Date.now() } : after };
+      });
+    },
+    []
+  );
 
   const toggleIn = (list: string[] | number[] | undefined, value: string | number) => {
     const set = new Set<string | number>(list ?? []);
@@ -97,7 +105,7 @@ export function useCubelight() {
     () => ({
       openProject(id: string) {
         setActiveProjectId(id);
-        updateProgress(id, (p) => ({ ...p, lastOpenedAt: Date.now() }));
+        updateProgress(id, (p) => ({ ...p, lastOpenedAt: Date.now() }), false);
       },
       setStep(id: string, stepId: number) {
         updateProgress(id, (p) => ({ ...p, currentStepId: stepId }));
@@ -130,7 +138,7 @@ export function useCubelight() {
         updateProgress(id, (p) => ({ ...p, roseOverrides: next }));
       },
       resetProgress(id: string) {
-        setProgressByProject((prev) => ({ ...prev, [id]: defaultProgress() }));
+        setProgressByProject((prev) => ({ ...prev, [id]: { ...defaultProgress(), updatedAt: Date.now() } }));
       },
       saveCustomProject(project: SerializedCustomProject) {
         const stamped = { ...project, updatedAt: Date.now() };
