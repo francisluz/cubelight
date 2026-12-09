@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useImperativeHandle, useMemo, useRef, us
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { Crosshair, Eye, Maximize2, X } from 'lucide-react';
+import { Crosshair, Eye, LocateFixed, Maximize2, X } from 'lucide-react';
 import { VANILLA_BLOCKS, drawBlockCanvas, getBlockSwatchUrl } from '../data/blocks';
 import type { Voxel } from '../data/cathedralVoxels';
 import type { ManualStep } from '../data/manualSteps';
@@ -258,11 +258,13 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
 
     window.addEventListener('pointermove', wake, { passive: true });
     window.addEventListener('pointerdown', wake, { passive: true });
+    window.addEventListener('wheel', wake, { passive: true });
     window.addEventListener('keydown', wake);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener('pointermove', wake);
       window.removeEventListener('pointerdown', wake);
+      window.removeEventListener('wheel', wake);
       window.removeEventListener('keydown', wake);
     };
   }, [isFocusMode, compact]);
@@ -1178,6 +1180,15 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
             </div>
 
             {compact ? (
+              <>
+              <button
+                type="button"
+                onClick={() => snapView('reset')}
+                aria-label="Recenter the view"
+                className="pointer-events-auto absolute right-[60px] bottom-3 z-10 grid h-10 w-10 place-items-center rounded-[10px] border border-line bg-panel/90 text-ink"
+              >
+                <LocateFixed className="h-4 w-4" />
+              </button>
               <button
                 type="button"
                 onClick={onToggleFocusMode}
@@ -1186,8 +1197,19 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
               >
                 <Maximize2 className="h-4 w-4" />
               </button>
+              </>
             ) : (
               <div className="pointer-events-auto absolute bottom-3.5 left-4 z-10 flex items-center gap-0.5 rounded-[10px] border border-line bg-panel/90 p-1 font-mono text-[12px]">
+                <button
+                  type="button"
+                  onClick={() => snapView('reset')}
+                  title="Back to the starting view (0)"
+                  className="inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1.5 text-ink hover:bg-raised"
+                >
+                  <LocateFixed className="h-3.5 w-3.5" />
+                  Recenter
+                </button>
+                <span className="mx-0.5 h-5 w-px bg-line" aria-hidden="true" />
                 {cameraViews.map(([view, label]) => (
                   <button
                     key={view}
@@ -1339,6 +1361,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
             onToggleFold={onToggleFocusFolded ?? (() => undefined)}
             cameraViews={cameraViews}
             onSnap={snapView}
+            onRecenter={() => snapView('reset')}
             layer={
               viewMode === 'layer'
                 ? { min: minBuildY, max: stepMaxY, value: activeLayerY, onChange: setActiveLayerY }

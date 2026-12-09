@@ -142,6 +142,7 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({ store, ctx, theme, lay
       else if (k === 'c' && focus) toggleFold();
       else if (k === 'l') setViewMode((m) => (m === 'layer' ? 'current-step' : 'layer'));
       else if (k === 'g') setViewMode((m) => (m === 'ghost' ? 'current-step' : 'ghost'));
+      else if (e.key === '0') cameraRef.current?.snapView('reset');
       else if (e.key === '1') cameraRef.current?.snapView('front');
       else if (e.key === '2') cameraRef.current?.snapView('side');
       else if (e.key === '3') cameraRef.current?.snapView('top');

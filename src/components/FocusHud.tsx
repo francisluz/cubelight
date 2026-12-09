@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronDown, ChevronLeft, ChevronUp, EyeOff, Minimize2, X } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronUp, EyeOff, LocateFixed, Minimize2, X } from 'lucide-react';
 import type { ManualStep } from '../data/manualSteps';
 import type { BuildProject } from '../types/project';
 import { VANILLA_BLOCKS, getBlockSwatchUrl } from '../data/blocks';
@@ -32,6 +32,8 @@ export interface FocusHudProps {
   onToggleFold: () => void;
   cameraViews: [CameraView, string][];
   onSnap: (view: CameraView) => void;
+  /** Glide the camera back to where this step's view starts. */
+  onRecenter: () => void;
   layer: { min: number; max: number; value: number; onChange: (y: number) => void } | null;
   onHudHover: (hovering: boolean) => void;
 }
@@ -69,7 +71,7 @@ const ViewSwitch: React.FC<{ value: ViewportViewMode; onChange: (m: ViewportView
         type="button"
         aria-pressed={value === mode}
         onClick={() => onChange(mode)}
-        className={`rounded-[8px] px-3 text-[13px] transition-colors ${compact ? 'h-10' : 'h-[30px]'} ${
+        className={`rounded-[8px] text-[13px] transition-colors ${compact ? 'h-10 px-2.5' : 'h-[30px] px-3'} ${
           value === mode ? 'bg-raised font-semibold text-ink' : 'font-medium text-muted hover:text-ink'
         }`}
       >
@@ -164,8 +166,13 @@ const DesktopFocus: React.FC<FocusHudProps> = (p) => {
         {...hover}
         role="group"
         aria-label="Camera"
-        className={`absolute left-4 z-20 flex items-center gap-0.5 rounded-[10px] p-1 font-mono text-[12px] max-[1399px]:top-[64px] min-[1400px]:bottom-5 ${PANEL} ${fade}`}
+        className={`absolute left-4 z-20 flex items-center gap-0.5 rounded-[10px] p-1 font-mono text-[12px] max-[1639px]:top-[64px] min-[1640px]:bottom-5 ${PANEL} ${fade}`}
       >
+        <button type="button" onClick={p.onRecenter} title="Back to the starting view (0)" className="inline-flex h-8 items-center gap-1.5 rounded-[7px] px-2.5 text-ink hover:bg-raised">
+          <LocateFixed className="h-3.5 w-3.5" />
+          Recenter
+        </button>
+        <span className="mx-0.5 h-5 w-px bg-line" aria-hidden="true" />
         {p.cameraViews.map(([view, label]) => (
           <button key={view} type="button" onClick={() => p.onSnap(view)} className="h-8 rounded-[7px] px-2.5 text-ink hover:bg-raised">
             {label}
@@ -329,7 +336,17 @@ const PhoneFocus: React.FC<FocusHudProps> = (p) => {
       {p.layer && <LayerSlider layer={p.layer} className="pointer-events-auto absolute right-3 top-[72px] z-20 h-[38dvh]" />}
 
       <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2.5">
-        <ViewSwitch value={p.viewMode} onChange={p.onChangeViewMode} compact />
+        <div className="flex w-full items-center justify-center gap-2 px-3">
+          <ViewSwitch value={p.viewMode} onChange={p.onChangeViewMode} compact />
+          <button
+            type="button"
+            onClick={p.onRecenter}
+            aria-label="Recenter the view"
+            className={`grid h-[50px] w-11 shrink-0 place-items-center rounded-[12px] text-ink ${PANEL}`}
+          >
+            <LocateFixed className="h-[18px] w-[18px]" />
+          </button>
+        </div>
         <section
           aria-label={`Step ${f.stepNo}`}
           className="flex w-full flex-col gap-2.5 rounded-t-[18px] border-t border-line bg-panel px-4 pt-1"
