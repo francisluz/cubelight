@@ -3,6 +3,7 @@ import { Check, ChevronLeft, Copy, Download, Maximize2, Smartphone } from 'lucid
 import { VoxelStage3D, type ViewportCameraHandle, type ViewportViewMode } from '../components/VoxelStage3D';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { StepSegmentsBar } from '../components/StepSegmentsBar';
+import { StepToast, buzz, type StepToastState } from '../components/StepToast';
 import { Dialog } from '../components/shell/Dialog';
 import { Button, Eyebrow, ProgressBar, Swatch } from '../components/ui';
 import { VANILLA_BLOCKS, getBlockSwatchUrl } from '../data/blocks';
@@ -49,6 +50,8 @@ export function useBuildContext(store: CubelightStore, project: BuildProject): B
   return { project, progress, voxels, step, stepIndex, completed, checked, stepBlocks };
 }
 
+const FOLD_KEY = 'cubelight-focus-folded';
+
 interface BuildScreenProps {
   store: CubelightStore;
   ctx: BuildContext;
@@ -69,6 +72,25 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({ store, ctx, theme, lay
   const [uiHidden, setUiHidden] = useState(false);
   const [lit, setLit] = useState<string | null>(null);
   const [phoneOpen, setPhoneOpen] = useState(false);
+  const [toast, setToast] = useState<StepToastState | null>(null);
+  const closeToast = useCallback(() => setToast(null), []);
+  const [folded, setFolded] = useState(() => {
+    try {
+      return localStorage.getItem(FOLD_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleFold = useCallback(() => {
+    setFolded((f) => {
+      try {
+        localStorage.setItem(FOLD_KEY, f ? '0' : '1');
+      } catch {
+        /* private mode */
+      }
+      return !f;
+    });
+  }, []);
   const cameraRef = useRef<ViewportCameraHandle | null>(null);
 
   const select = useCallback(
@@ -86,9 +108,20 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({ store, ctx, theme, lay
     [project.steps, stepIndex, select]
   );
   const doneAndNext = useCallback(() => {
+    const wasDone = completed.has(step.id);
+    const isLast = stepIndex >= project.steps.length - 1;
     actions.completeAndAdvance(project, step.id);
     setLit(null);
-  }, [actions, project, step.id]);
+    buzz();
+    setToast({
+      id: Date.now(),
+      text: isLast ? `All ${project.steps.length} steps done` : `Step ${step.stageNumber ?? stepIndex + 1} done · ${step.shortLabel}`,
+      onUndo: () => {
+        if (!wasDone) actions.toggleStepDone(project.id, step.id);
+        actions.setStep(project.id, step.id);
+      },
+    });
+  }, [actions, project, step, stepIndex, completed]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -106,6 +139,7 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({ store, ctx, theme, lay
         e.preventDefault();
         setFocus((f) => !f);
       } else if (k === 'h') setUiHidden((h) => !h);
+      else if (k === 'c' && focus) toggleFold();
       else if (k === 'l') setViewMode((m) => (m === 'layer' ? 'current-step' : 'layer'));
       else if (k === 'g') setViewMode((m) => (m === 'ghost' ? 'current-step' : 'ghost'));
       else if (e.key === '1') cameraRef.current?.snapView('front');
@@ -119,7 +153,7 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({ store, ctx, theme, lay
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [focus, uiHidden, lit, doneAndNext, goBy]);
+  }, [focus, uiHidden, lit, doneAndNext, goBy, toggleFold]);
 
   const stage = (
     <ErrorBoundary fallbackTitle="The 3D view couldn't start">
@@ -145,15 +179,29 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({ store, ctx, theme, lay
         onToggleHighlightBlock={(id) => setLit((cur) => (cur === id ? null : id))}
         onClearHighlightedBlock={() => setLit(null)}
         onSelectStep={select}
+        onDoneNext={doneAndNext}
+        focusFolded={folded}
+        onToggleFocusFolded={toggleFold}
         cameraHandleRef={cameraRef}
         compact={layout === 'phone'}
       />
     </ErrorBoundary>
   );
 
+  const toastAt: React.CSSProperties =
+    layout === 'phone'
+      ? focus
+        ? { top: 'calc(max(12px, env(safe-area-inset-top)) + 56px)' }
+        : { bottom: 'calc(max(16px, env(safe-area-inset-bottom)) + 84px)' }
+      : { top: focus ? 64 : 118 };
+  const stepToast = <StepToast toast={toast} onClose={closeToast} style={toastAt} />;
+
   if (layout === 'phone') {
     return (
-      <PhoneBuild ctx={ctx} stage={stage} onBack={onBack} onSelect={select} onDoneNext={doneAndNext} onPrev={() => goBy(-1)} store={store} />
+      <>
+        <PhoneBuild ctx={ctx} stage={stage} onBack={onBack} onSelect={select} onDoneNext={doneAndNext} onPrev={() => goBy(-1)} store={store} />
+        {stepToast}
+      </>
     );
   }
 
@@ -187,6 +235,7 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({ store, ctx, theme, lay
       />
       <OpenOnPhoneDialog open={phoneOpen} onClose={() => setPhoneOpen(false)} title={project.title} note={phoneLinkNote} />
     </div>
+    {stepToast}
     </div>
   );
 };
@@ -458,7 +507,7 @@ const PhoneBuild: React.FC<{
             const on = checked.has(key);
             return (
               <li key={key}>
-                <label className="flex cursor-pointer items-start gap-3">
+                <label className="cl-row -mx-2 flex min-h-11 cursor-pointer items-start gap-3 rounded-[10px] px-2 py-1.5">
                   <input
                     type="checkbox"
                     className="cl-check cl-placed mt-0.5 h-[22px] w-[22px]"

@@ -334,7 +334,11 @@ const ContinueCard: React.FC<{
   return (
     <section
       aria-label={resuming ? 'Continue building' : 'Start here'}
-      className="grid overflow-hidden rounded-[14px] border border-line bg-panel md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]"
+      onClick={(e) => {
+        // The whole card opens the build; its own buttons and links keep their jobs.
+        if (!(e.target as HTMLElement).closest('button, a, input, label')) onResume();
+      }}
+      className="cl-press-card grid cursor-pointer overflow-hidden rounded-[14px] border border-line bg-panel transition-colors hover:border-[#3F3F46] md:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]"
     >
       <IsoThumb project={project} width={phone ? 360 : 560} height={phone ? 200 : 280} className="h-[200px] border-b border-line md:h-[280px] md:border-b-0 md:border-r" />
       <div className="flex flex-col justify-center gap-3.5 p-5 md:p-7">
@@ -391,7 +395,7 @@ const BuildCard: React.FC<{
   const pct = project.steps.length ? Math.round((done / project.steps.length) * 100) : 0;
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-[14px] border border-line bg-panel transition-colors hover:border-[#3F3F46]">
-      <button type="button" onClick={onOpen} className="flex flex-col text-left focus-visible:outline-2 focus-visible:outline-now-light">
+      <button type="button" onClick={onOpen} className="flex flex-1 flex-col text-left focus-visible:outline-2 focus-visible:outline-now-light active:scale-[0.99] active:brightness-95">
         <IsoThumb project={project} width={300} height={206} className="h-[206px] w-full" />
         {done > 0 && (
           <div className="h-1 w-full bg-line">

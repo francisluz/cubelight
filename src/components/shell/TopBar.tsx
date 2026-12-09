@@ -12,13 +12,19 @@ interface TopBarProps {
   wordmark?: boolean;
   onHome: () => void;
   center?: React.ReactNode;
+  /** Held in the exact middle of the bar (the view tabs), whatever the sides hold. */
+  middle?: React.ReactNode;
   right?: React.ReactNode;
   after?: React.ReactNode;
 }
 
 /** The workshop top bar: mark, breadcrumb, tabs, actions. 56 px, Panel on Bedrock. */
-export const TopBar: React.FC<TopBarProps> = ({ crumbs = [], wordmark, onHome, center, right, after }) => (
-  <header className="cl-titlebar no-print sticky top-0 z-30 flex h-14 shrink-0 items-center gap-4 border-b border-line bg-bedrock">
+export const TopBar: React.FC<TopBarProps> = ({ crumbs = [], wordmark, onHome, center, middle, right, after }) => (
+  <header
+    className={`cl-titlebar no-print sticky top-0 z-30 h-14 shrink-0 items-center gap-4 border-b border-line bg-bedrock ${
+      middle ? 'grid grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)]' : 'flex'
+    }`}
+  >
     <div className="flex min-w-0 items-center gap-3">
       <button
         type="button"
@@ -52,7 +58,11 @@ export const TopBar: React.FC<TopBarProps> = ({ crumbs = [], wordmark, onHome, c
       )}
       {after}
     </div>
-    <div className="flex min-w-0 flex-1 items-center">{center}</div>
-    <div className="flex shrink-0 items-center gap-2">{right}</div>
+    {middle ? (
+      <div className="flex items-center justify-center">{middle}</div>
+    ) : (
+      <div className="flex min-w-0 flex-1 items-center">{center}</div>
+    )}
+    <div className="flex shrink-0 items-center justify-end gap-2">{right}</div>
   </header>
 );

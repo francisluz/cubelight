@@ -2,34 +2,14 @@ import React, { useCallback, useEffect, useImperativeHandle, useMemo, useRef, us
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import {
-  Box,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Compass,
-  Crosshair,
-  Eye,
-  EyeOff,
-  GripHorizontal,
-  Hand,
-  Layers,
-  Minimize2,
-  Minus,
-  Orbit,
-  PanelLeftOpen,
-  PanelRightOpen,
-  Pin,
-  PinOff,
-  Plus,
-  X,
-  Maximize2,
-} from 'lucide-react';
-import { VANILLA_BLOCKS, drawBlockCanvas, formatStacks, getBlockSwatchUrl } from '../data/blocks';
+import { Crosshair, Eye, Maximize2, X } from 'lucide-react';
+import { VANILLA_BLOCKS, drawBlockCanvas, getBlockSwatchUrl } from '../data/blocks';
 import type { Voxel } from '../data/cathedralVoxels';
 import type { ManualStep } from '../data/manualSteps';
 import type { BuildProject } from '../types/project';
-import { StepTimelineBar } from './StepTimelineBar';
+import { FocusHud } from './FocusHud';
+
+const FOCUS_IDLE_MS = 4000;
 
 export type ViewportViewMode = 'current-step' | 'ghost' | 'layer' | 'isolate' | 'completed';
 export type ViewportTool = 'orbit' | 'pan';
@@ -61,6 +41,11 @@ interface VoxelStage3DProps {
   onToggleHighlightBlock: (blockId: string) => void;
   onClearHighlightedBlock: () => void;
   onSelectStep: (stepId: number) => void;
+  /** Mark this step done and go to the next (Focus mode's main button). */
+  onDoneNext?: () => void;
+  /** Focus mode's step card folded down to the progress bar. */
+  focusFolded?: boolean;
+  onToggleFocusFolded?: () => void;
   onOpenMobileDrawer?: (side: 'left' | 'right') => void;
   cameraHandleRef?: React.RefObject<ViewportCameraHandle | null>;
   /** Phone layout: compact view switch and a full-screen button instead of camera presets. */
@@ -176,104 +161,6 @@ function buildAmberEdgesGeometry(activeVoxels: Voxel[]): THREE.BufferGeometry {
   return geo;
 }
 
-/**
- * Lightweight hook for draggable (repositionable) floating panels in Focus Mode.
- */
-function usePanelDrag() {
-  const [offsets, setOffsets] = useState<Record<string, { x: number; y: number }>>({});
-  const dragState = useRef<{
-    id: string;
-    startX: number;
-    startY: number;
-    origX: number;
-    origY: number;
-  } | null>(null);
-
-  const startDrag = useCallback(
-    (id: string) => (e: React.PointerEvent) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const cur = offsets[id] ?? { x: 0, y: 0 };
-      dragState.current = {
-        id,
-        startX: e.clientX,
-        startY: e.clientY,
-        origX: cur.x,
-        origY: cur.y,
-      };
-      const onMove = (ev: PointerEvent) => {
-        if (!dragState.current) return;
-        const dx = ev.clientX - dragState.current.startX;
-        const dy = ev.clientY - dragState.current.startY;
-        const panelId = dragState.current.id;
-        setOffsets((prev) => ({
-          ...prev,
-          [panelId]: { x: dragState.current!.origX + dx, y: dragState.current!.origY + dy },
-        }));
-      };
-      const onUp = () => {
-        dragState.current = null;
-        window.removeEventListener('pointermove', onMove);
-        window.removeEventListener('pointerup', onUp);
-      };
-      window.addEventListener('pointermove', onMove);
-      window.addEventListener('pointerup', onUp);
-    },
-    [offsets]
-  );
-
-  const resetOffsets = useCallback(() => setOffsets({}), []);
-
-  return { offsets, startDrag, resetOffsets };
-}
-
-/**
- * Interactive 3D XYZ Orientation Axes SVG synced with camera quaternion.
- */
-const OrientationAxesSvg: React.FC<{
-  axes: { x: AxisScreenVec; y: AxisScreenVec; z: AxisScreenVec };
-  size?: number;
-}> = ({ axes, size = 56 }) => {
-  const cx = size / 2;
-  const cy = size / 2;
-  const len = size * 0.34;
-  const items = [
-    { key: 'X', vec: axes.x, color: '#EF4444' },
-    { key: 'Y', vec: axes.y, color: '#22C55E' },
-    { key: 'Z', vec: axes.z, color: '#3B82F6' },
-  ].sort((a, b) => a.vec.z - b.vec.z);
-
-  return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="select-none overflow-visible">
-      <circle cx={cx} cy={cy} r={2.2} className="fill-[#9CA3AF] dark:fill-[#787880]" />
-      {items.map(({ key, vec, color }) => {
-        const ex = cx + vec.x * len;
-        const ey = cy - vec.y * len;
-        const lx = cx + vec.x * (len + 9);
-        const ly = cy - vec.y * (len + 9);
-        return (
-          <g key={key}>
-            <line x1={cx} y1={cy} x2={ex} y2={ey} stroke={color} strokeWidth={2} strokeLinecap="round" />
-            <circle cx={ex} cy={ey} r={2.2} fill={color} />
-            <text
-              x={lx}
-              y={ly}
-              textAnchor="middle"
-              dominantBaseline="central"
-              fill={color}
-              fontSize="10"
-              fontWeight="700"
-              fontFamily="JetBrains Mono, monospace"
-            >
-              {key}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
-  );
-};
-
 export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
   project,
   voxels,
@@ -296,13 +183,15 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
   onToggleHighlightBlock,
   onClearHighlightedBlock,
   onSelectStep,
+  onDoneNext,
+  focusFolded = false,
+  onToggleFocusFolded,
   onOpenMobileDrawer,
   cameraHandleRef,
   compact = false,
   bare = false,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const steps = project.steps;
 
   const [tool, setTool] = useState<ViewportTool>('orbit');
   const [activeLayerY, setActiveLayerY] = useState<number>(1);
@@ -318,12 +207,9 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
     z: { x: -0.78, y: -0.35, z: 0.48 },
   });
 
-  // Focus Mode HUD state: collapsible instructions, auto-hide inactivity, draggable panels
-  const [focusInstructionsOpen, setFocusInstructionsOpen] = useState<boolean>(true);
-  const [focusPinned, setFocusPinned] = useState<boolean>(false);
+  // Focus mode: panels fade after a few idle seconds (desktop), unless the pointer is on one
   const [focusInactiveHidden, setFocusInactiveHidden] = useState<boolean>(false);
   const focusHoveringHudRef = useRef<boolean>(false);
-  const { offsets, startDrag, resetOffsets } = usePanelDrag();
 
   // Compute Y bounds for the build up through currentStep (or full build)
   const { minBuildY, stepMaxY, fullMaxY } = useMemo(() => {
@@ -348,30 +234,26 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
     setInspected(null);
   }, [project.id, currentStep.id, currentStep.yRange, stepMaxY]);
 
-  // Reset floating panel positions when exiting Focus Mode
   useEffect(() => {
-    if (!isFocusMode) {
-      resetOffsets();
-      setFocusInactiveHidden(false);
-    }
-  }, [isFocusMode, resetOffsets]);
+    if (!isFocusMode) setFocusInactiveHidden(false);
+  }, [isFocusMode]);
 
-  // Auto-hide Focus Mode floating panels after 6.5s of inactivity (unless pinned or hovered)
+  // Fade the Focus mode panels after 4 s without the mouse moving (not on a phone, not while hovered)
   useEffect(() => {
-    if (!isFocusMode || focusPinned) {
+    if (!isFocusMode || compact) {
       setFocusInactiveHidden(false);
       return;
     }
     let timer = window.setTimeout(() => {
       if (!focusHoveringHudRef.current) setFocusInactiveHidden(true);
-    }, 6500);
+    }, FOCUS_IDLE_MS);
 
     const wake = () => {
       setFocusInactiveHidden(false);
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         if (!focusHoveringHudRef.current) setFocusInactiveHidden(true);
-      }, 6500);
+      }, FOCUS_IDLE_MS);
     };
 
     window.addEventListener('pointermove', wake, { passive: true });
@@ -383,7 +265,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
       window.removeEventListener('pointerdown', wake);
       window.removeEventListener('keydown', wake);
     };
-  }, [isFocusMode, focusPinned]);
+  }, [isFocusMode, compact]);
 
   // Three.js persistent refs
   const threeRef = useRef<{
@@ -1213,141 +1095,12 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
     requestRender();
   }, [voxels, currentStep.id, viewMode, activeLayerY, showPreviousSteps, highlightedBlockId]);
 
-  const isCurrentDone = completedSteps.has(currentStep.id);
-  const completedCount = completedSteps.size;
-  const progressPct = Math.round((completedCount / Math.max(1, steps.length)) * 100);
-  const currentPhase = project.phases.find((p) => p.id === currentStep.phase);
-
-  // Determine whether floating overlays should be hidden
-  const hideFocusChrome = uiHidden || (isFocusMode && focusInactiveHidden);
-
-  // Reusable Viewport Toolbar Controls (used in Workspace Top Bar & Focus Mode Top-Centre Floating Bar)
-  const renderViewportControls = (inFocus: boolean) => (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {/* Orbit | Pan segmented toggle */}
-      <div className="inline-flex rounded-md border border-black/10 dark:border-white/12 bg-black/[0.04] dark:bg-white/[0.05] p-0.5">
-        <button
-          type="button"
-          onClick={() => setTool('orbit')}
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors ${
-            tool === 'orbit'
-              ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/50'
-              : 'text-[#4B5563] dark:text-[#A1A1AA] hover:text-[#18181B] dark:hover:text-[#F4F4F5] border border-transparent'
-          }`}
-        >
-          <Orbit className="w-3.5 h-3.5" />
-          <span>Orbit</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setTool('pan')}
-          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium transition-colors ${
-            tool === 'pan'
-              ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/50'
-              : 'text-[#4B5563] dark:text-[#A1A1AA] hover:text-[#18181B] dark:hover:text-[#F4F4F5] border border-transparent'
-          }`}
-        >
-          <Hand className="w-3.5 h-3.5" />
-          <span>Pan</span>
-        </button>
-      </div>
-
-      {/* Layers quick toggle (L) */}
-      <button
-        type="button"
-        onClick={() => onChangeViewMode(viewMode === 'layer' ? 'current-step' : 'layer')}
-        title="Toggle Layer mode (L)"
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors ${
-          viewMode === 'layer'
-            ? 'bg-amber-500/15 border-amber-500/60 text-amber-700 dark:text-amber-300'
-            : 'bg-white/65 dark:bg-white/[0.06] border-black/10 dark:border-white/12 text-[#374151] dark:text-[#D4D4D8] hover:border-amber-500/50'
-        }`}
-      >
-        <Layers className="w-3.5 h-3.5" />
-        <span>Layers</span>
-      </button>
-
-      {/* Isolate quick toggle */}
-      <button
-        type="button"
-        onClick={() => onChangeViewMode(viewMode === 'isolate' ? 'current-step' : 'isolate')}
-        title="Isolate current construction step"
-        className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors ${
-          viewMode === 'isolate'
-            ? 'bg-amber-500/15 border-amber-500/60 text-amber-700 dark:text-amber-300'
-            : 'bg-white/65 dark:bg-white/[0.06] border-black/10 dark:border-white/12 text-[#374151] dark:text-[#D4D4D8] hover:border-amber-500/50'
-        }`}
-      >
-        <Box className="w-3.5 h-3.5" />
-        <span>Isolate</span>
-      </button>
-
-      {/* View Mode Dropdown (all 5 modes) */}
-      <div className="inline-flex items-center gap-1.5 pl-1">
-        <span className="text-[11px] font-medium text-[#6B7280] dark:text-[#A1A1AA] hidden sm:inline">
-          View:
-        </span>
-        <select
-          aria-label="3D viewing mode"
-          value={viewMode}
-          onChange={(e) => onChangeViewMode(e.target.value as ViewportViewMode)}
-          className="px-2.5 py-1.5 rounded-md text-xs font-medium bg-white/75 dark:bg-[#1E1E21]/90 border border-black/10 dark:border-white/12 text-[#18181B] dark:text-[#F4F4F5] focus:outline-none focus:border-amber-500 cursor-pointer"
-        >
-          <option value="current-step">Current step</option>
-          <option value="ghost">Ghost mode</option>
-          <option value="layer">Layer mode</option>
-          <option value="isolate">Isolate mode</option>
-          <option value="completed">Completed build</option>
-        </select>
-      </div>
-
-      {/* Inline Layer Y-Slice Stepper when Layer mode is active */}
-      {viewMode === 'layer' && (
-        <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md border border-amber-500/50 bg-amber-500/10 text-xs">
-          <button
-            type="button"
-            onClick={() => setActiveLayerY((y) => Math.max(minBuildY, y - 1))}
-            className="p-0.5 rounded hover:bg-amber-500/20 text-amber-700 dark:text-amber-300"
-            aria-label="Layer down"
-          >
-            <Minus className="w-3 h-3" />
-          </button>
-          <span className="font-mono font-semibold tabular-nums text-amber-800 dark:text-amber-200 min-w-[38px] text-center">
-            Y {activeLayerY}
-          </span>
-          <input
-            type="range"
-            min={minBuildY}
-            max={stepMaxY}
-            value={activeLayerY}
-            onChange={(e) => setActiveLayerY(Number(e.target.value))}
-            className="manual-slider w-16 sm:w-20"
-            aria-label="Active layer height"
-          />
-          <button
-            type="button"
-            onClick={() => setActiveLayerY((y) => Math.min(stepMaxY, y + 1))}
-            className="p-0.5 rounded hover:bg-amber-500/20 text-amber-700 dark:text-amber-300"
-            aria-label="Layer up"
-          >
-            <Plus className="w-3 h-3" />
-          </button>
-        </div>
-      )}
-
-      {!inFocus && highlightedBlockId && VANILLA_BLOCKS[highlightedBlockId] && (
-        <button
-          type="button"
-          onClick={onClearHighlightedBlock}
-          className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-amber-600 text-white text-xs font-medium hover:bg-amber-500 transition-colors"
-        >
-          <img src={getBlockSwatchUrl(highlightedBlockId)} alt="" className="w-3.5 h-3.5 rounded-xs" />
-          <span className="max-w-[110px] truncate">{VANILLA_BLOCKS[highlightedBlockId].name}</span>
-          <X className="w-3 h-3" />
-        </button>
-      )}
-    </div>
-  );
+  const cameraViews: ['front' | 'side' | 'top' | 'inside', string][] = [
+    ['front', '1 Front'],
+    ['side', '2 Side'],
+    ['top', '3 Top'],
+    ...(project.cameraPresets.some((p) => p.key === 'inside') ? ([['inside', 'Inside']] as ['inside', string][]) : []),
+  ];
 
   return (
     <div
@@ -1374,15 +1127,16 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
           </div>
         )}
 
-        {/* Restore UI Floating Hint when H (Hide Interface) is active */}
+        {/* Panels hidden (H): one quiet way back */}
         {uiHidden && (
           <button
             type="button"
             onClick={onToggleUiHidden}
-            className="frosted-glass cl-below-titlebar pointer-events-auto absolute top-3 right-3 z-30 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#18181B]/78 text-[#F4F4F5] border border-white/12 text-xs font-medium hover:border-amber-500 transition-colors"
+            className="pointer-events-auto absolute top-3 z-30 inline-flex h-10 items-center gap-2 rounded-[10px] border border-line bg-panel/95 px-3 text-[13px] font-medium text-ink backdrop-blur-sm"
+            style={{ right: 'calc(var(--cl-tb-right) + 16px)', top: isFocusMode && compact ? 'max(12px, env(safe-area-inset-top))' : undefined }}
           >
-            <Eye className="w-3.5 h-3.5 text-amber-400" />
-            <span>Show Interface (H)</span>
+            <Eye className="h-4 w-4 text-now-light" />
+            Show panels {!compact && <kbd className="font-mono text-[11px] text-faint">H</kbd>}
           </button>
         )}
 
@@ -1434,14 +1188,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
               </button>
             ) : (
               <div className="pointer-events-auto absolute bottom-3.5 left-4 z-10 flex items-center gap-0.5 rounded-[10px] border border-line bg-panel/90 p-1 font-mono text-[12px]">
-                {(
-                  [
-                    ['front', '1 Front'],
-                    ['side', '2 Side'],
-                    ['top', '3 Top'],
-                    ...(project.cameraPresets.some((p) => p.key === 'inside') ? [['inside', 'Inside']] : []),
-                  ] as [ 'front' | 'side' | 'top' | 'inside', string][]
-                ).map(([view, label]) => (
+                {cameraViews.map(([view, label]) => (
                   <button
                     key={view}
                     type="button"
@@ -1494,7 +1241,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
         {inspected && !uiHidden && (
           <div
             className={`frosted-glass pointer-events-auto absolute bg-white/78 dark:bg-[#18181B]/75 border border-black/12 dark:border-white/12 rounded-xl p-3 w-[260px] ${
-              isFocusMode ? 'top-36 left-3.5 z-30' : 'top-3 left-3 z-20'
+              isFocusMode ? 'top-[112px] left-4 z-30' : 'top-3 left-3 z-20'
             }`}
           >
             <div className="flex items-start justify-between gap-2">
@@ -1570,454 +1317,37 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
           </div>
         )}
 
-        {/* ================================================================= */}
-        {/* FOCUS MODE — 5 Repositionable Floating Panels + Auto-Hide on Idle */}
-        {/* ================================================================= */}
-        {isFocusMode && (
-          <div
-            className={`transition-opacity duration-300 pointer-events-none ${
-              hideFocusChrome ? 'opacity-0' : 'opacity-100'
-            }`}
-          >
-            {/* 1. TOP-LEFT: Project info, current phase & overall progress */}
-            <div
-              onMouseEnter={() => {
-                focusHoveringHudRef.current = true;
-              }}
-              onMouseLeave={() => {
-                focusHoveringHudRef.current = false;
-              }}
-              style={{
-                transform: `translate3d(${offsets.topLeft?.x ?? 0}px, ${offsets.topLeft?.y ?? 0}px, 0)`,
-              }}
-              className={`frosted-glass cl-below-titlebar absolute top-3.5 left-3.5 z-20 w-[260px] rounded-xl bg-white/74 dark:bg-[#161618]/72 border border-black/10 dark:border-white/12 overflow-hidden ${
-                hideFocusChrome ? 'pointer-events-none' : 'pointer-events-auto'
-              }`}
-            >
-              <div
-                onPointerDown={startDrag('topLeft')}
-                title="Drag to reposition"
-                className="px-3 py-1.5 bg-black/[0.03] dark:bg-white/[0.04] border-b border-black/8 dark:border-white/10 flex items-center justify-between cursor-grab active:cursor-grabbing"
-              >
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                  Focus Mode · {currentPhase?.title.split('·')[0].trim() ?? `Phase ${currentStep.phase}`}
-                </span>
-                <GripHorizontal className="w-3.5 h-3.5 text-[#9CA3AF]" />
-              </div>
-              <div className="p-3">
-                <p className="font-display text-sm font-bold text-[#18181B] dark:text-[#F4F4F5] truncate">
-                  {project.title}
-                </p>
-                <div className="mt-2 flex items-center justify-between text-[11px] font-mono tabular-nums text-[#4B5563] dark:text-[#A1A1AA]">
-                  <span>
-                    {completedCount} / {steps.length} steps
-                  </span>
-                  <span className="text-amber-600 dark:text-amber-400 font-semibold">{progressPct}%</span>
-                </div>
-                <div className="mt-1.5 h-1.5 rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
-                  <div
-                    className="h-full bg-amber-500 transition-all duration-300"
-                    style={{ width: `${progressPct}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* 2. TOP-CENTRE: Floating 3D Viewport Tools */}
-            <div
-              onMouseEnter={() => {
-                focusHoveringHudRef.current = true;
-              }}
-              onMouseLeave={() => {
-                focusHoveringHudRef.current = false;
-              }}
-              style={{
-                transform: `translate3d(calc(-50% + ${offsets.topCenter?.x ?? 0}px), ${
-                  offsets.topCenter?.y ?? 0
-                }px, 0)`,
-              }}
-              className={`frosted-glass cl-below-titlebar hidden lg:flex absolute top-3.5 left-1/2 z-20 items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/74 dark:bg-[#161618]/72 border border-black/10 dark:border-white/12 ${
-                hideFocusChrome ? 'pointer-events-none' : 'pointer-events-auto'
-              }`}
-            >
-              <button
-                type="button"
-                onPointerDown={startDrag('topCenter')}
-                title="Drag toolbar"
-                className="p-1 text-[#9CA3AF] hover:text-[#18181B] dark:hover:text-[#F4F4F5] cursor-grab active:cursor-grabbing"
-              >
-                <GripHorizontal className="w-3.5 h-3.5" />
-              </button>
-              {renderViewportControls(true)}
-            </div>
-
-            {/* 3. TOP-RIGHT: Orientation Cube, Zoom, Pin, Exit Fullscreen */}
-            <div
-              onMouseEnter={() => {
-                focusHoveringHudRef.current = true;
-              }}
-              onMouseLeave={() => {
-                focusHoveringHudRef.current = false;
-              }}
-              style={{
-                transform: `translate3d(${offsets.topRight?.x ?? 0}px, ${offsets.topRight?.y ?? 0}px, 0)`,
-              }}
-              className={`frosted-glass cl-below-titlebar absolute top-3.5 right-3.5 z-20 rounded-xl bg-white/74 dark:bg-[#161618]/72 border border-black/10 dark:border-white/12 overflow-hidden ${
-                hideFocusChrome ? 'pointer-events-none' : 'pointer-events-auto'
-              }`}
-            >
-              <div className="px-2.5 py-1.5 bg-black/[0.03] dark:bg-white/[0.04] border-b border-black/8 dark:border-white/10 flex items-center justify-between gap-2">
-                <button
-                  type="button"
-                  onPointerDown={startDrag('topRight')}
-                  title="Drag panel"
-                  className="text-[#9CA3AF] hover:text-[#18181B] dark:hover:text-[#F4F4F5] cursor-grab active:cursor-grabbing"
-                >
-                  <GripHorizontal className="w-3.5 h-3.5" />
-                </button>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setFocusPinned((p) => !p)}
-                    title={focusPinned ? 'Unpin panels (auto-hide on idle)' : 'Pin panels (keep always visible)'}
-                    className={`p-1 rounded text-xs transition-colors ${
-                      focusPinned
-                        ? 'text-amber-600 dark:text-amber-400 bg-amber-500/15'
-                        : 'text-[#6B7280] dark:text-[#A1A1AA] hover:text-[#18181B] dark:hover:text-[#F4F4F5]'
-                    }`}
-                  >
-                    {focusPinned ? <Pin className="w-3.5 h-3.5" /> : <PinOff className="w-3.5 h-3.5" />}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onToggleUiHidden}
-                    title="Hide interface (H)"
-                    className="p-1 rounded text-[#6B7280] dark:text-[#A1A1AA] hover:text-[#18181B] dark:hover:text-[#F4F4F5]"
-                  >
-                    <EyeOff className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={onToggleFocusMode}
-                    title="Exit Focus Mode (Esc)"
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-semibold transition-colors"
-                  >
-                    <Minimize2 className="w-3 h-3" />
-                    <span>Exit</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="p-2.5 flex items-center gap-3">
-                <OrientationAxesSvg axes={axesState} size={50} />
-                <div className="flex flex-col gap-1">
-                  <div className="grid grid-cols-3 gap-1 text-[10px] font-mono">
-                    <button
-                      type="button"
-                      onClick={() => snapView('front')}
-                      className="px-1.5 py-1 rounded bg-[#F4F4F5] dark:bg-[#222226] border border-[#DCDCE0] dark:border-[#38383E] hover:border-amber-500 text-[#18181B] dark:text-[#E5E7EB]"
-                    >
-                      1·F
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => snapView('side')}
-                      className="px-1.5 py-1 rounded bg-[#F4F4F5] dark:bg-[#222226] border border-[#DCDCE0] dark:border-[#38383E] hover:border-amber-500 text-[#18181B] dark:text-[#E5E7EB]"
-                    >
-                      2·S
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => snapView('top')}
-                      className="px-1.5 py-1 rounded bg-[#F4F4F5] dark:bg-[#222226] border border-[#DCDCE0] dark:border-[#38383E] hover:border-amber-500 text-[#18181B] dark:text-[#E5E7EB]"
-                    >
-                      3·T
-                    </button>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => zoomBy(0.78)}
-                      title="Zoom in"
-                      className="flex-1 inline-flex items-center justify-center py-1 rounded bg-[#F4F4F5] dark:bg-[#222226] border border-[#DCDCE0] dark:border-[#38383E] hover:border-amber-500 text-[#18181B] dark:text-[#E5E7EB]"
-                    >
-                      <Plus className="w-3 h-3" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => zoomBy(1.26)}
-                      title="Zoom out"
-                      className="flex-1 inline-flex items-center justify-center py-1 rounded bg-[#F4F4F5] dark:bg-[#222226] border border-[#DCDCE0] dark:border-[#38383E] hover:border-amber-500 text-[#18181B] dark:text-[#E5E7EB]"
-                    >
-                      <Minus className="w-3 h-3" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => snapView('reset')}
-                      title="Center model"
-                      className="flex-1 inline-flex items-center justify-center py-1 rounded bg-[#F4F4F5] dark:bg-[#222226] border border-[#DCDCE0] dark:border-[#38383E] hover:border-amber-500 text-[#18181B] dark:text-[#E5E7EB]"
-                    >
-                      <Crosshair className="w-3 h-3" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* 4. BOTTOM-RIGHT: Collapsible Instructions, Placement Coordinates & Required Blocks */}
-            <div
-              onMouseEnter={() => {
-                focusHoveringHudRef.current = true;
-              }}
-              onMouseLeave={() => {
-                focusHoveringHudRef.current = false;
-              }}
-              style={{
-                transform: `translate3d(${offsets.bottomRight?.x ?? 0}px, ${
-                  offsets.bottomRight?.y ?? 0
-                }px, 0)`,
-              }}
-              className={`frosted-glass absolute bottom-[132px] 2xl:bottom-4 right-3.5 z-20 w-[308px] sm:w-[350px] rounded-xl bg-white/74 dark:bg-[#161618]/72 border border-black/10 dark:border-white/12 overflow-hidden flex flex-col ${
-                hideFocusChrome ? 'pointer-events-none' : 'pointer-events-auto'
-              }`}
-            >
-              <div className="px-3 py-2 bg-black/[0.03] dark:bg-white/[0.04] border-b border-black/8 dark:border-white/10 flex items-center justify-between gap-2 shrink-0">
-                <div
-                  onPointerDown={startDrag('bottomRight')}
-                  className="flex items-center gap-2 min-w-0 cursor-grab active:cursor-grabbing flex-1"
-                >
-                  <GripHorizontal className="w-3.5 h-3.5 text-[#9CA3AF] shrink-0" />
-                  <span className="font-display text-xs font-bold text-[#18181B] dark:text-[#F4F4F5] truncate">
-                    <span className="text-amber-600 dark:text-amber-400">{currentStep.id}</span> /{' '}
-                    {currentStep.shortLabel}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setFocusInstructionsOpen((o) => !o)}
-                  className="p-0.5 text-[#6B7280] dark:text-[#9CA3AF] hover:text-[#18181B] dark:hover:text-[#F4F4F5]"
-                  aria-label="Toggle instructions panel"
-                >
-                  {focusInstructionsOpen ? (
-                    <ChevronDown className="w-4 h-4" />
-                  ) : (
-                    <ChevronUp className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-
-              {focusInstructionsOpen && (
-                <>
-                  <div className="p-3 max-h-[calc(100dvh-330px)] 2xl:max-h-[calc(100dvh-220px)] overflow-y-auto space-y-3.5">
-                    <div>
-                      <p className="text-xs font-semibold text-[#18181B] dark:text-[#F4F4F5]">
-                        {currentStep.title}
-                      </p>
-                      <p className="text-[11px] leading-relaxed text-[#4B5563] dark:text-[#9CA3AF] mt-0.5">
-                        {currentStep.subtitle}
-                      </p>
-                      <p className="font-mono text-[10px] text-[#6B7280] dark:text-[#8A8A93] mt-1">
-                        {currentStep.dimensions}
-                      </p>
-                    </div>
-
-                    {/* Required Blocks */}
-                    <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] dark:text-[#A1A1AA]">
-                          Required Blocks
-                        </p>
-                        <span className="text-[10px] text-[#6B7280] dark:text-[#8A8A93]">
-                          Click to highlight
-                        </span>
-                      </div>
-                      <div className="space-y-1.5">
-                        {currentStepBlocks.map(({ blockId, count }) => {
-                          const def = VANILLA_BLOCKS[blockId];
-                          if (!def) return null;
-                          const active = highlightedBlockId === blockId;
-                          return (
-                            <button
-                              key={blockId}
-                              type="button"
-                              onClick={() => onToggleHighlightBlock(blockId)}
-                              className={`w-full flex items-center gap-2.5 p-1.5 rounded-lg border text-left transition-colors ${
-                                active
-                                  ? 'bg-amber-500/15 border-amber-500 text-amber-800 dark:text-amber-200'
-                                  : 'bg-[#F4F4F5] dark:bg-[#222226] border-[#DCDCE0] dark:border-[#35353A] text-[#18181B] dark:text-[#F4F4F5] hover:border-amber-500/50'
-                              }`}
-                            >
-                              <img
-                                src={getBlockSwatchUrl(blockId)}
-                                alt={def.name}
-                                className="w-7 h-7 rounded border border-black/15 shrink-0"
-                                style={{ imageRendering: 'pixelated' }}
-                              />
-                              <div className="min-w-0 flex-1">
-                                <p className="text-xs font-medium truncate">
-                                  <strong className="font-mono tabular-nums">{count} ×</strong> {def.name}
-                                </p>
-                                <p className="font-mono text-[10px] text-[#6B7280] dark:text-[#A1A1AA] truncate">
-                                  {count >= 64 ? `${formatStacks(count)} · ` : ''}
-                                  {def.mcId}
-                                </p>
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    {/* Placement Coordinates Checklist */}
-                    {currentStep.instructions.length > 0 && (
-                      <div className="pt-2.5 border-t border-[#E5E7EB] dark:border-[#2B2B30]">
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#6B7280] dark:text-[#A1A1AA] mb-1.5">
-                          Placement Coordinates ({currentStep.instructions.length})
-                        </p>
-                        <div className="space-y-1.5">
-                          {currentStep.instructions.map((item, idx) => {
-                            const key = `${currentStep.id}-${idx}`;
-                            const checked = checkedSubSteps.has(key);
-                            return (
-                              <button
-                                key={key}
-                                type="button"
-                                onClick={() => onToggleSubStep(key)}
-                                className={`w-full flex items-start gap-2 p-2 rounded-md border text-left transition-colors ${
-                                  checked
-                                    ? 'bg-emerald-500/10 border-emerald-500/30 opacity-75'
-                                    : 'bg-[#F9FAFB] dark:bg-[#1E1E21] border-[#E5E7EB] dark:border-[#2F2F34] hover:border-amber-500/50'
-                                }`}
-                              >
-                                <span
-                                  className={`mt-0.5 w-3.5 h-3.5 rounded-xs flex items-center justify-center border shrink-0 ${
-                                    checked
-                                      ? 'bg-emerald-500 border-emerald-500 text-white'
-                                      : 'border-[#9CA3AF] dark:border-[#4B5563]'
-                                  }`}
-                                >
-                                  {checked && <Check className="w-2.5 h-2.5 stroke-[3]" />}
-                                </span>
-                                <div className="min-w-0 flex-1">
-                                  <p
-                                    className={`text-[11px] font-semibold leading-snug ${
-                                      checked
-                                        ? 'line-through text-[#6B7280]'
-                                        : 'text-[#18181B] dark:text-[#F4F4F5]'
-                                    }`}
-                                  >
-                                    {item.title}
-                                  </p>
-                                  <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF] mt-0.5 leading-snug">
-                                    {item.detail}
-                                  </p>
-                                  <p className="font-mono text-[10px] text-amber-700 dark:text-amber-400 mt-1">
-                                    {item.coords}
-                                  </p>
-                                </div>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Alignment Tip & Co-op Note */}
-                    {(currentStep.symmetryTip || currentStep.kidJob) && (
-                      <div className="pt-2.5 border-t border-[#E5E7EB] dark:border-[#2B2B30] space-y-1.5 text-[11px]">
-                        {currentStep.symmetryTip && (
-                          <div className="p-2 rounded-md bg-[#F9FAFB] dark:bg-[#1E1E21] border border-[#E5E7EB] dark:border-[#2F2F34]">
-                            <p className="font-semibold text-[#18181B] dark:text-[#F4F4F5] flex items-center gap-1.5 mb-0.5">
-                              <Compass className="w-3 h-3 text-amber-500" />
-                              <span>Alignment Tip</span>
-                            </p>
-                            <p className="text-[#4B5563] dark:text-[#9CA3AF] leading-snug">
-                              {currentStep.symmetryTip}
-                            </p>
-                          </div>
-                        )}
-                        {currentStep.kidJob && (
-                          <div className="p-2 rounded-md bg-amber-500/10 border border-amber-500/30">
-                            <p className="font-semibold text-amber-800 dark:text-amber-300 mb-0.5">
-                              Co-op Builder Task
-                            </p>
-                            <p className="text-amber-900/90 dark:text-amber-100/90 leading-snug">
-                              {currentStep.kidJob}
-                            </p>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Sticky Panel Footer Controls */}
-                  <div className="px-3 py-2 border-t border-black/8 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.04] flex items-center justify-between gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => onToggleStepComplete(currentStep.id)}
-                      className="inline-flex items-center gap-2 text-xs font-medium text-[#18181B] dark:text-[#E5E7EB]"
-                    >
-                      <span
-                        className={`w-4 h-4 rounded flex items-center justify-center border transition-colors ${
-                          isCurrentDone
-                            ? 'bg-emerald-500 border-emerald-500 text-white'
-                            : 'border-[#9CA3AF] dark:border-[#52525B]'
-                        }`}
-                      >
-                        {isCurrentDone && <Check className="w-3 h-3 stroke-[3]" />}
-                      </span>
-                      <span>Complete (Space)</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={onToggleShowPrevious}
-                      className={`text-[11px] font-medium px-2 py-0.5 rounded border transition-colors ${
-                        showPreviousSteps
-                          ? 'border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                          : 'border-black/10 dark:border-white/12 text-[#6B7280] dark:text-[#A1A1AA]'
-                      }`}
-                    >
-                      Prev: {showPreviousSteps ? 'On' : 'Off'}
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-
-            {/* 5. BOTTOM-CENTRE: Floating Construction Timeline & Step Navigation */}
-            <div
-              onMouseEnter={() => {
-                focusHoveringHudRef.current = true;
-              }}
-              onMouseLeave={() => {
-                focusHoveringHudRef.current = false;
-              }}
-              style={{
-                transform: `translate3d(calc(-50% + ${offsets.bottomCenter?.x ?? 0}px), ${
-                  offsets.bottomCenter?.y ?? 0
-                }px, 0)`,
-              }}
-              className={`frosted-glass absolute bottom-3.5 left-1/2 z-20 w-[min(94vw,660px)] rounded-xl bg-white/74 dark:bg-[#161618]/72 border border-black/10 dark:border-white/12 overflow-hidden ${
-                hideFocusChrome ? 'pointer-events-none' : 'pointer-events-auto'
-              }`}
-            >
-              <div
-                onPointerDown={startDrag('bottomCenter')}
-                title="Drag timeline"
-                className="h-3 flex items-center justify-center bg-black/[0.03] dark:bg-white/[0.04] border-b border-black/8 dark:border-white/10 cursor-grab active:cursor-grabbing"
-              >
-                <GripHorizontal className="w-3.5 h-3 text-[#9CA3AF]" />
-              </div>
-              <StepTimelineBar
-                steps={steps}
-                currentStepId={currentStep.id}
-                completedSteps={completedSteps}
-                onSelectStep={onSelectStep}
-                compact
-              />
-            </div>
-          </div>
+        {isFocusMode && !uiHidden && !bare && (
+          <FocusHud
+            compact={compact}
+            faded={!compact && focusInactiveHidden}
+            project={project}
+            currentStep={currentStep}
+            currentStepBlocks={currentStepBlocks}
+            completedSteps={completedSteps}
+            checkedSubSteps={checkedSubSteps}
+            highlightedBlockId={highlightedBlockId}
+            viewMode={viewMode}
+            onChangeViewMode={onChangeViewMode}
+            onToggleHighlightBlock={onToggleHighlightBlock}
+            onToggleSubStep={onToggleSubStep}
+            onSelectStep={onSelectStep}
+            onDoneNext={onDoneNext ?? (() => onToggleStepComplete(currentStep.id))}
+            onExit={onToggleFocusMode}
+            onHide={onToggleUiHidden}
+            folded={focusFolded}
+            onToggleFold={onToggleFocusFolded ?? (() => undefined)}
+            cameraViews={cameraViews}
+            onSnap={snapView}
+            layer={
+              viewMode === 'layer'
+                ? { min: minBuildY, max: stepMaxY, value: activeLayerY, onChange: setActiveLayerY }
+                : null
+            }
+            onHudHover={(h) => {
+              focusHoveringHudRef.current = h;
+            }}
+          />
         )}
       </div>
 

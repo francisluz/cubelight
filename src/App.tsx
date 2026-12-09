@@ -216,9 +216,9 @@ const ProjectScreens: React.FC<{
     <TopBar
       onHome={() => go({ name: 'library' })}
       crumbs={viewport === 'phone' ? [] : crumbs}
-      after={
+      middle={
         <Segmented
-          className="ml-3"
+          className=""
           label="Views of this build"
           value={route}
           onChange={(v) => go({ name: v, projectId: project.id })}

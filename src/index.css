@@ -313,3 +313,22 @@ html.cl-debug-win-controls { --cl-tb-left: 0px; --cl-tb-right: 140px; --cl-tb-he
 }
 /* Floating panels at the top of a full-window view sit below the controls' strip. */
 .cl-below-titlebar { margin-top: var(--cl-tb-height); }
+
+/* ---- Tap feedback (canvas: Tap feedback) ----
+   The pressed look starts when the finger lands: one shade darker and a little smaller.
+   No 300 ms double-tap wait and no grey flash from the browser. */
+html { -webkit-tap-highlight-color: transparent; }
+:where(button, a[href], summary, label, input, select, [role='button']) { touch-action: manipulation; }
+:where(button:not(:disabled), a[href], summary, .cl-press):active {
+  scale: 0.97;
+  filter: brightness(0.88);
+}
+/* Rows and whole cards: a lighter press, so big things don't jump. */
+:where(.cl-row):active { background-color: rgb(255 255 255 / 0.06); }
+:where(.cl-press-card):active { scale: 0.995; }
+@keyframes cl-toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.cl-toast-in { animation: cl-toast-in 160ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  :where(button:not(:disabled), a[href], summary, .cl-press, .cl-press-card):active { scale: none; }
+  .cl-toast-in { animation: none; }
+}
