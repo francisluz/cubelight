@@ -17,7 +17,7 @@
       "maxItems": 3
     },
     "blockId": {
-      "description": "A Minecraft block id, with or without \"minecraft:\", e.g. \"minecraft:stone_bricks\". Block states in [] are allowed and ignored.",
+      "description": "A Minecraft block id, with or without \"minecraft:\", e.g. \"minecraft:stone_bricks\". Any of Minecraft's 1,165 Java blocks; the list Cubelight draws, with Bedrock ids and shapes: https://cubelight.app/pages/format#blocks (also blocks.json beside this schema). Block states in [] are allowed and ignored.",
       "type": "string",
       "pattern": "^(minecraft:)?[a-z0-9_]+(\\[[^\\]]*\\])?$"
     },
@@ -42,7 +42,7 @@
     },
     "extras": {
       "note": { "type": "string", "description": "A short label for these blocks, e.g. \"Front door\"." },
-      "facing": { "enum": ["x", "z"], "description": "The way a door or pane runs." }
+      "facing": { "enum": ["x", "z"], "description": "The way a door, pane, gate, sign or stairs runs." }
     },
     "fill": {
       "title": "Fill box",

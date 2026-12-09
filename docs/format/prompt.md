@@ -51,7 +51,7 @@ COORDINATES
 PALETTE
 - Keys are short: letters, digits or _, like "S" or "log". Every key a placement uses must be in the palette. Don't define "air".
 - Values are real Java Edition block ids: "minecraft:stone_bricks", "minecraft:spruce_log", "minecraft:glass_pane", "minecraft:oak_stairs".
-- Blocks Cubelight draws exactly (prefer these when they fit): stone_bricks, cobblestone, polished_deepslate, smooth_quartz, oak_planks, spruce_planks, birch_planks, cherry_planks, oak_log, oak_leaves, cherry_leaves, glass, white/pink/yellow/lime/light_blue/orange/purple_stained_glass, white/red/orange/yellow/lime/light_blue/purple/pink_wool, white/red/yellow/lime/blue/light_blue/pink/gray/light_gray/black_concrete, pink_terracotta, grass_block, moss_block, sand, gravel, water, bamboo, bookshelf, lantern, sea_lantern, glowstone, end_rod, chain, candle, iron_bars, gold_block, diamond_block, emerald_block, amethyst_block, prismarine_bricks, purpur_block, oxidized_copper, spruce_door, dark_oak_door, iron_door. Other blocks work too.
+- Any Minecraft Java Edition block works: Cubelight draws all 1,165, each with its own shape (the list: https://cubelight.app/pages/format#blocks). Pick the block that fits the job: stairs for roofs and steps, slabs, walls, fences, panes, doors, trapdoors, lanterns, flowers. Use current ids, like "minecraft:iron_chain" and "minecraft:short_grass".
 
 GOOD PLANS
 - 4 to 8 steps, bottom to top, in the order a player builds: ground and floor, walls, openings, upper floors, roof, details.

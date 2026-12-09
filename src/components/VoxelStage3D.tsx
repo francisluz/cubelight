@@ -8,6 +8,7 @@ import type { Voxel } from '../data/cathedralVoxels';
 import type { ManualStep } from '../data/manualSteps';
 import type { BuildProject } from '../types/project';
 import { FocusHud } from './FocusHud';
+import { SHAPE_BOX, makeShapeGeometries } from './blockShapes';
 import { CameraBar, type CameraView } from './CameraBar';
 
 const FOCUS_IDLE_MS = 4000;
@@ -133,23 +134,12 @@ function buildAmberEdgesGeometry(activeVoxels: Voxel[]): THREE.BufferGeometry {
   for (let i = 0; i < count; i++) {
     const v = activeVoxels[i];
     const def = VANILLA_BLOCKS[v.blockId];
-    const shape = def?.shape ?? 'cube';
-    const yOff = shape === 'flower' ? -0.34 : shape === 'fish' ? -0.26 : 0;
-    const sx = shape === 'pillar' ? 0.58 : shape === 'lantern' ? 0.48 : shape === 'rod' ? 0.25 : 1;
-    const sy = shape === 'flower' ? 0.34 : shape === 'fish' ? 0.28 : shape === 'lantern' ? 0.64 : 1;
-    const sz =
-      shape === 'door'
-        ? v.facing === 'x'
-          ? 0.98
-          : 0.26
-        : shape === 'pillar'
-        ? 0.58
-        : shape === 'lantern'
-        ? 0.48
-        : shape === 'rod'
-        ? 0.25
-        : 1;
-    const rx = shape === 'door' && v.facing === 'x' ? 0.26 : sx;
+    const b = SHAPE_BOX[def?.shape ?? 'cube'] ?? SHAPE_BOX.cube;
+    const turned = b.turns && v.facing === 'x';
+    const yOff = b.y;
+    const rx = (turned ? b.d : b.w) / 0.996;
+    const sy = b.h / 0.996;
+    const sz = (turned ? b.w : b.d) / 0.996;
 
     for (let e = 0; e < 12; e++) {
       const [x1, y1, z1, x2, y2, z2] = edgePairs[e];
@@ -295,6 +285,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
     keyLight: THREE.DirectionalLight;
     geometries: Record<string, THREE.BufferGeometry>;
     textures: Map<string, THREE.CanvasTexture>;
+    maxAniso: number;
     materials: Map<string, THREE.MeshStandardMaterial>;
     meshLookup: Map<THREE.InstancedMesh, Voxel[]>;
     isSoftwareGl: boolean;
@@ -434,15 +425,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
     shadowPlane.position.set(0, -0.51, 20);
     scene.add(shadowPlane);
 
-    const geometries: Record<string, THREE.BufferGeometry> = {
-      cube: new THREE.BoxGeometry(0.996, 0.996, 0.996),
-      pillar: new THREE.BoxGeometry(0.56, 0.996, 0.56),
-      lantern: new THREE.BoxGeometry(0.46, 0.62, 0.46),
-      rod: new THREE.BoxGeometry(0.22, 0.996, 0.22),
-      flower: new THREE.BoxGeometry(0.84, 0.32, 0.84),
-      fish: new THREE.BoxGeometry(0.74, 0.26, 0.32),
-      door: new THREE.BoxGeometry(0.96, 0.996, 0.24),
-    };
+    const geometries: Record<string, THREE.BufferGeometry> = makeShapeGeometries();
 
     const selEdges = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.08, 1.08, 1.08));
     const selectionBox = new THREE.LineSegments(
@@ -457,15 +440,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
 
     const textures = new Map<string, THREE.CanvasTexture>();
     const maxAniso = renderer.capabilities.getMaxAnisotropy();
-    for (const def of Object.values(VANILLA_BLOCKS)) {
-      const c = drawBlockCanvas(def, 64);
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.magFilter = THREE.NearestFilter;
-      tex.minFilter = THREE.LinearMipmapLinearFilter;
-      tex.anisotropy = Math.min(4, maxAniso);
-      textures.set(def.id, tex);
-    }
+    // Textures are drawn when a block first shows up (Cubelight knows over a thousand).
 
     const materials = new Map<string, THREE.MeshStandardMaterial>();
     const meshLookup = new Map<THREE.InstancedMesh, Voxel[]>();
@@ -777,6 +752,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
       keyLight,
       geometries,
       textures,
+      maxAniso,
       materials,
       meshLookup,
       isSoftwareGl,
@@ -1047,11 +1023,12 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
       const def = VANILLA_BLOCKS[blockId];
       let tex = textures.get(blockId) ?? null;
       if (!tex && def) {
-        // A block registered after the view started (from a file).
+        // Drawn the first time this block shows up.
         tex = new THREE.CanvasTexture(drawBlockCanvas(def, 64));
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.magFilter = THREE.NearestFilter;
         tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.anisotropy = Math.min(4, ctx.maxAniso);
         textures.set(blockId, tex);
       }
 
@@ -1129,12 +1106,11 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
 
       for (let i = 0; i < list.length; i++) {
         const v = list[i];
-        const yOffset = shape === 'flower' ? -0.34 : shape === 'fish' ? -0.26 : 0;
-        _dummy.position.set(v.x, v.y + yOffset, v.z);
+        _dummy.position.set(v.x, v.y, v.z);
         if (shape === 'fish') {
           const yaw = (((v.x * 37 + v.z * 17) % 12) + 12) % 12 * (Math.PI / 6);
           _dummy.rotation.set(0, yaw, 0);
-        } else if (shape === 'door') {
+        } else if (SHAPE_BOX[shape]?.turns) {
           _dummy.rotation.set(0, v.facing === 'x' ? Math.PI / 2 : 0, 0);
         } else {
           _dummy.rotation.set(0, 0, 0);

@@ -17,8 +17,10 @@ import {
   FILE_BLOCK_CAP,
   placeVoxels,
   readCubelightText,
+  resolveBlock,
   stringifyCubelight,
 } from '../src/format/cubelight';
+import { VANILLA_BLOCKS } from '../src/data/blocks';
 
 let passed = 0;
 const fails: string[] = [];
@@ -204,23 +206,88 @@ test('step without place', () => {
   const e = errorsFor((f) => delete (f.steps[2] as Record<string, unknown>).place);
   assert.match(e, /Step 3 “Light”: “place” is missing/);
 });
-test('blocks outside the 3D set read with a note', () => {
+test('a block Cubelight doesn’t know reads with a note', () => {
   const f = JSON.parse(JSON.stringify(tiny));
-  f.palette.S = 'minecraft:sandstone_stairs';
+  f.palette.S = 'minecraft:glittering_marble_tiles';
   f.steps[2].place.push({ block: 'S', at: [0, 4, 0] });
   const r = readCubelightText(JSON.stringify(f));
   assert.ok(r.ok);
   if (!r.ok || r.kind !== 'build') return;
-  assert.match(r.warnings.join(), /Sandstone Stairs \(like /);
+  assert.match(r.warnings.join(), /Glittering Marble Tiles \(like /);
   // Kept under its own id: Materials shows it and export writes it back.
-  assert.ok(r.build.voxels.some((v) => v.blockId === 'sandstone_stairs'));
+  assert.ok(r.build.voxels.some((v) => v.blockId === 'glittering_marble_tiles'));
   const back = hydrateCustomProject(r.build, 9);
   const out = stringifyCubelight(buildFileFrom(back, back.buildVoxels()));
-  assert.match(out, /"sandstone_stairs": "minecraft:sandstone_stairs"/);
+  assert.match(out, /"glittering_marble_tiles": "minecraft:glittering_marble_tiles"/);
   // Read again: the same note, though the block is now registered.
   const again = readCubelightText(out);
   assert.ok(again.ok);
-  if (again.ok) assert.match(again.warnings.join(), /Sandstone Stairs \(like /);
+  if (again.ok) assert.match(again.warnings.join(), /Glittering Marble Tiles \(like /);
+});
+
+// --- Every Minecraft block ------------------------------------------------------
+const mcSource = JSON.parse(readFileSync(join(import.meta.dirname, 'blocks/minecraft-blocks.json'), 'utf8')) as {
+  blocks: { id: string; name: string; bedrock?: string }[];
+};
+test('every Minecraft block reads as itself, with no note', () => {
+  const misses: string[] = [];
+  for (const b of mcSource.blocks) {
+    if (/^(air|cave_air|void_air)$/.test(b.id)) continue;
+    const r = resolveBlock(`minecraft:${b.id}`);
+    const def = r.blockId ? VANILLA_BLOCKS[r.blockId] : undefined;
+    if (!def || r.nearest || def.extra) misses.push(b.id);
+    else if (def.mcId !== `minecraft:${b.id}`) misses.push(`${b.id} → ${def.mcId}`);
+  }
+  assert.deepEqual(misses, []);
+});
+test('stairs, slabs and plants keep their shape', () => {
+  const shape = (id: string) => VANILLA_BLOCKS[resolveBlock(id).blockId!].shape ?? 'cube';
+  assert.equal(shape('oak_stairs'), 'stairs');
+  assert.equal(shape('cherry_stairs'), 'stairs');
+  assert.equal(shape('smooth_stone_slab'), 'slab');
+  assert.equal(shape('cobblestone_wall'), 'pillar');
+  assert.equal(shape('oak_fence'), 'fence');
+  assert.equal(shape('glass_pane'), 'pane');
+  assert.equal(shape('poppy'), 'plant');
+  assert.equal(shape('wall_torch'), 'torch');
+  assert.equal(shape('white_carpet'), 'carpet');
+  assert.equal(shape('stone_bricks'), 'cube');
+});
+test('older names and Bedrock ids read too', () => {
+  assert.equal(VANILLA_BLOCKS[resolveBlock('minecraft:chain').blockId!].mcId, 'minecraft:iron_chain');
+  assert.equal(VANILLA_BLOCKS[resolveBlock('grass').blockId!].mcId, 'minecraft:short_grass');
+  assert.equal(VANILLA_BLOCKS[resolveBlock('minecraft:brick_block').blockId!].mcId, 'minecraft:bricks');
+  assert.equal(VANILLA_BLOCKS[resolveBlock('minecraft:web').blockId!].mcId, 'minecraft:cobweb');
+  // An id both editions use, for different blocks, is read as Java's.
+  assert.equal(VANILLA_BLOCKS[resolveBlock('minecraft:snow').blockId!].mcId, 'minecraft:snow');
+});
+test('export writes the Bedrock id where it differs, and reads back', () => {
+  const f = JSON.parse(JSON.stringify(tiny));
+  f.palette.S = 'minecraft:bricks';
+  f.palette.N = 'minecraft:note_block';
+  f.steps[2].place.push({ block: 'S', at: [0, 4, 0] }, { block: 'N', at: [1, 4, 0] });
+  const r = readCubelightText(JSON.stringify(f));
+  assert.ok(r.ok);
+  if (!r.ok || r.kind !== 'build') return;
+  assert.deepEqual(r.warnings, []);
+  const back = hydrateCustomProject(r.build, 9);
+  const out = stringifyCubelight(buildFileFrom(back, back.buildVoxels()));
+  assert.match(out, /\{ "java": "minecraft:bricks", "bedrock": "minecraft:brick_block" \}/);
+  assert.match(out, /"bedrock": "minecraft:noteblock"/);
+  const again = readCubelightText(out);
+  assert.ok(again.ok);
+  if (again.ok && again.kind === 'build') {
+    assert.deepEqual(again.warnings, []);
+    const b2 = hydrateCustomProject(again.build, 9);
+    assert.equal(stringifyCubelight(buildFileFrom(b2, b2.buildVoxels())), out);
+  }
+});
+test('the library builds use no stand-in blocks', () => {
+  for (const p of BUILTIN_PROJECTS) {
+    for (const id of new Set(p.buildVoxels().map((v) => v.blockId))) {
+      assert.ok(VANILLA_BLOCKS[id] && !VANILLA_BLOCKS[id].extra, `${p.id}: ${id}`);
+    }
+  }
 });
 test('unknown keys are a note, not an error', () => {
   const f = JSON.parse(JSON.stringify(tiny));

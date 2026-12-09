@@ -1,10 +1,14 @@
+import { MINECRAFT_BLOCK_ROWS } from './minecraftBlocks.gen';
+
 export type BlockCategory =
   | 'Structure'
   | 'Pastel Trim'
   | 'Glass'
   | 'Rainbow Wool'
   | 'Treasure & Light'
-  | 'Garden';
+  | 'Garden'
+  | 'Redstone & Tools'
+  | 'Technical';
 
 export type BlockShape =
   | 'cube'
@@ -15,7 +19,18 @@ export type BlockShape =
   | 'rod'
   | 'flower'
   | 'fish'
-  | 'door';
+  | 'door'
+  | 'stairs'
+  | 'fence'
+  | 'gate'
+  | 'panel'
+  | 'trapdoor'
+  | 'carpet'
+  | 'torch'
+  | 'small'
+  | 'head'
+  | 'pot'
+  | 'plant';
 
 export interface VanillaBlockDef {
   id: string;
@@ -45,7 +60,10 @@ export interface VanillaBlockDef {
     | 'wall'
     | 'fish'
     | 'bookshelf'
-    | 'door';
+    | 'door'
+    | 'rough'
+    | 'ore'
+    | 'plant';
   roughness: number;
   metalness: number;
   transparent?: boolean;
@@ -54,6 +72,10 @@ export interface VanillaBlockDef {
   emissiveIntensity?: number;
   shape?: BlockShape;
   obtainTip: string;
+  /** Bedrock Edition's id, where it differs from Java's. */
+  bedrock?: string;
+  /** From Minecraft's full block list (src/data/minecraftBlocks.gen.ts), not hand-made. */
+  generated?: boolean;
   /** Added at run time for a block a file named that has no picture of its own. */
   extra?: boolean;
   /** For an extra block: the block it's drawn like. */
@@ -125,7 +147,7 @@ export const VANILLA_BLOCKS: Record<string, VanillaBlockDef> = {
   cherry_planks: {
     id: 'cherry_planks',
     name: 'Cherry Planks / Stairs',
-    mcId: 'minecraft:cherry_stairs',
+    mcId: 'minecraft:cherry_planks',
     category: 'Pastel Trim',
     color: '#E9B5C2',
     secondaryColor: '#D699A8',
@@ -136,8 +158,8 @@ export const VANILLA_BLOCKS: Record<string, VanillaBlockDef> = {
   },
   purpur_block: {
     id: 'purpur_block',
-    name: 'Purpur Stairs / Pillar',
-    mcId: 'minecraft:purpur_stairs',
+    name: 'Purpur Block / Stairs',
+    mcId: 'minecraft:purpur_block',
     category: 'Pastel Trim',
     color: '#B589B8',
     secondaryColor: '#9C70A0',
@@ -280,7 +302,7 @@ export const VANILLA_BLOCKS: Record<string, VanillaBlockDef> = {
   chain: {
     id: 'chain',
     name: 'Chain',
-    mcId: 'minecraft:chain',
+    mcId: 'minecraft:iron_chain',
     category: 'Treasure & Light',
     color: '#5A6577',
     secondaryColor: '#3B4250',
@@ -915,6 +937,96 @@ export const VANILLA_BLOCKS: Record<string, VanillaBlockDef> = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// Every other Minecraft block, from src/data/minecraftBlocks.gen.ts
+// ---------------------------------------------------------------------------
+
+const CATEGORY_CODES: Record<string, BlockCategory> = {
+  S: 'Structure',
+  T: 'Pastel Trim',
+  G: 'Glass',
+  W: 'Rainbow Wool',
+  L: 'Treasure & Light',
+  N: 'Garden',
+  R: 'Redstone & Tools',
+  X: 'Technical',
+};
+
+const OBTAIN_BY_CATEGORY: Record<BlockCategory, string> = {
+  Structure: 'Mine, craft or cut it in a Stonecutter.',
+  'Pastel Trim': 'Craft it, or dye and smelt the base block.',
+  Glass: 'Smelt Sand for Glass, then dye it.',
+  'Rainbow Wool': 'Shear sheep or craft from String, then dye it.',
+  'Treasure & Light': 'Craft it, mine it or find it in chests.',
+  Garden: 'Found in the world: gather it, grow it or mine it.',
+  'Redstone & Tools': 'Craft it at a Crafting Table.',
+  Technical: 'Creative mode or commands only.',
+};
+
+/** Minecraft Java id (no "minecraft:") → the Cubelight block that draws it. */
+const BLOCK_FOR_MC = new Map<string, string>();
+/** Older Java ids an assistant may still write. */
+const RENAMED: Record<string, string> = { chain: 'iron_chain', grass: 'short_grass', grass_path: 'dirt_path' };
+
+function bareMcId(raw: string) {
+  return raw.trim().toLowerCase().replace(/^minecraft:/, '').replace(/\[.*\]$/, '');
+}
+
+for (const [key, def] of Object.entries(VANILLA_BLOCKS)) {
+  const mc = bareMcId(def.mcId);
+  if (!BLOCK_FOR_MC.has(mc)) BLOCK_FOR_MC.set(mc, key);
+}
+
+const BEDROCK_ONLY = new Map<string, string | null>();
+for (const line of MINECRAFT_BLOCK_ROWS.trim().split('\n')) {
+  const [id, name, cat, shape, pattern, color, sec, acc, rough, metal, opacity, glow, glowStrength, bedrock] = line.split('|');
+  if (bedrock) BEDROCK_ONLY.set(bedrock, BEDROCK_ONLY.has(bedrock) ? null : id);
+  const covering = BLOCK_FOR_MC.get(id);
+  if (covering) {
+    // A hand-made block already draws this one: it only learns the Bedrock id.
+    if (bedrock) VANILLA_BLOCKS[covering].bedrock = bedrock;
+    continue;
+  }
+  const key = VANILLA_BLOCKS[id] ? `mc_${id}` : id;
+  const category = CATEGORY_CODES[cat] ?? 'Structure';
+  VANILLA_BLOCKS[key] = {
+    id: key,
+    name,
+    mcId: `minecraft:${id}`,
+    category,
+    color,
+    secondaryColor: sec,
+    ...(acc ? { accentColor: acc } : {}),
+    pattern: pattern as VanillaBlockDef['pattern'],
+    roughness: Number(rough),
+    metalness: Number(metal),
+    ...(opacity ? { transparent: true, opacity: Number(opacity) } : {}),
+    ...(glow ? { emissive: glow, emissiveIntensity: Number(glowStrength || 0.5) } : {}),
+    ...(shape !== 'cube' ? { shape: shape as BlockShape } : {}),
+    ...(bedrock ? { bedrock } : {}),
+    generated: true,
+    obtainTip: OBTAIN_BY_CATEGORY[category],
+  };
+  BLOCK_FOR_MC.set(id, key);
+}
+for (const [old, now] of Object.entries(RENAMED)) {
+  const key = BLOCK_FOR_MC.get(now);
+  if (key && !BLOCK_FOR_MC.has(old)) BLOCK_FOR_MC.set(old, key);
+}
+// A Bedrock id that isn't also a Java id, written where the Java id goes.
+for (const [bedrock, java] of BEDROCK_ONLY) {
+  const key = java && BLOCK_FOR_MC.get(java);
+  if (key && !BLOCK_FOR_MC.has(bedrock)) BLOCK_FOR_MC.set(bedrock, key);
+}
+
+/** The Cubelight block for a Minecraft block id (Java, older Java or Bedrock), if it's a real one. */
+export function blockForMinecraftId(raw: string): string | undefined {
+  return BLOCK_FOR_MC.get(bareMcId(raw));
+}
+
+/** How many Minecraft blocks Cubelight draws. */
+export const MINECRAFT_BLOCK_COUNT = MINECRAFT_BLOCK_ROWS.trim().split('\n').length;
+
 export interface VanillaCorrection {
   draftText: string;
   issue: string;
@@ -994,6 +1106,51 @@ export function drawBlockCanvas(block: VanillaBlockDef, size = 32): HTMLCanvasEl
     ctx.strokeStyle = 'rgba(15,23,42,0.09)';
     ctx.lineWidth = Math.max(1, px * 0.6);
     ctx.strokeRect(px * 0.3, px * 0.3, size - px * 0.6, size - px * 0.6);
+  } else if (block.pattern === 'rough' || block.pattern === 'ore') {
+    // Natural stone, dirt and sand: light and dark grains.
+    const light = block.accentColor && block.pattern === 'rough' ? block.accentColor : 'rgba(255,255,255,0.14)';
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const h = pixelHash(x, y, seed);
+        if (h > 0.7) {
+          ctx.fillStyle = sec;
+          ctx.fillRect(x * px, y * px, px, px);
+        } else if (h < 0.12) {
+          ctx.fillStyle = light;
+          ctx.fillRect(x * px, y * px, px, px);
+        }
+      }
+    }
+    if (block.pattern === 'ore') {
+      // Clusters of the ore (or the flecks of a mixed block).
+      ctx.fillStyle = acc;
+      for (let i = 0; i < 5; i++) {
+        const cx = 1 + Math.floor(pixelHash(i, 3, seed) * 12);
+        const cy = 1 + Math.floor(pixelHash(7, i, seed) * 12);
+        ctx.fillRect(cx * px, cy * px, 2 * px, 2 * px);
+        ctx.fillRect((cx + 1) * px, (cy + 2) * px, px, px);
+      }
+    }
+  } else if (block.pattern === 'plant') {
+    // Leaves and stems; the accent is the flower or fruit.
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        const h = pixelHash(x, y, seed);
+        if (h > 0.6) {
+          ctx.fillStyle = sec;
+          ctx.fillRect(x * px, y * px, px, px);
+        }
+      }
+    }
+    ctx.fillStyle = sec;
+    ctx.fillRect(7 * px, 6 * px, 2 * px, 10 * px);
+    if (block.accentColor) {
+      ctx.fillStyle = acc;
+      ctx.fillRect(5 * px, 2 * px, 6 * px, 4 * px);
+      ctx.fillRect(6 * px, 1 * px, 4 * px, 6 * px);
+      ctx.fillRect(2 * px, 9 * px, 3 * px, 3 * px);
+      ctx.fillRect(11 * px, 8 * px, 3 * px, 3 * px);
+    }
   } else if (block.pattern === 'bricks') {
     ctx.fillStyle = sec;
     for (let y = 0; y < 16; y += 4) {

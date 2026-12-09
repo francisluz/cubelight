@@ -9,7 +9,7 @@ import { stackLabel } from './BuildScreen';
 type Scope = 'step' | 'left' | 'all';
 type Unit = 'blocks' | 'stacks' | 'shulkers';
 
-const KINDS = ['Structure', 'Trim & colour', 'Glass', 'Light & detail', 'Garden'] as const;
+const KINDS = ['Structure', 'Trim & colour', 'Glass', 'Light & detail', 'Garden', 'Redstone & tools'] as const;
 type Kind = (typeof KINDS)[number];
 
 const KIND_OF: Record<BlockCategory, Kind> = {
@@ -19,6 +19,8 @@ const KIND_OF: Record<BlockCategory, Kind> = {
   Glass: 'Glass',
   'Treasure & Light': 'Light & detail',
   Garden: 'Garden',
+  'Redstone & Tools': 'Redstone & tools',
+  Technical: 'Redstone & tools',
 };
 
 const SHULKER = 27 * 64;

@@ -87,10 +87,10 @@ The palette names each block once, under a short key that the steps use:
 
 - A key is 1 to 32 letters, digits or `_`. Single letters are fine; so are names like `oak_log`.
 - A value is a Java Edition block id, with or without `minecraft:`. Block states such as `[facing=north]` are allowed and ignored.
-- Or an object: `java` (required), `bedrock` when the Bedrock id differs (rare in current versions), and `look`: one of Cubelight's own block ids to draw it with. Cubelight writes `look` only when two blocks share a Java id; assistants can leave it out.
+- Or an object: `java` (required), `bedrock` when the Bedrock id differs (182 blocks do; Cubelight writes it for you), and `look`: one of Cubelight's own block ids to draw it with. Cubelight writes `look` only when two blocks share a Java id; assistants can leave it out.
 - `air` is built in and can't be redefined. Placing `air` removes blocks placed earlier.
 
-Any real block id works. Cubelight draws about seventy blocks exactly (listed at the end). Any other block is drawn like the nearest one it has, and keeps its real name in Materials and in exports.
+Every Minecraft block works: Cubelight draws all 1,165 Java blocks, each with its own colour, pattern and shape (see [Blocks](#blocks)). Older ids such as `chain` and `grass` still read, and so does a Bedrock id written where the Java one goes. A block that isn't Minecraft's (a mod's, say) is drawn like the nearest one, with a note, and keeps its real id and name in Materials and in exports.
 
 ### Steps
 
@@ -139,7 +139,7 @@ Each entry in `place` is one of these:
 Any entry may also have:
 
 - `note`: a short label for those blocks, e.g. `"Front door"`. Shown when someone taps a block in the 3D view.
-- `facing`: `"x"` or `"z"`, the way a door or pane runs.
+- `facing`: `"x"` or `"z"`, the way a door, pane, gate, sign or stairs runs.
 
 Doors are two blocks tall: place the door block at both heights. Cubelight doesn't store block states, so stairs, slabs, beds and trapdoors are placed by their id alone; say which way they face in the step's `about` or `tip` when it matters.
 
@@ -209,11 +209,22 @@ Fill boxes count by the blocks they fill, so a 100 × 1 × 100 floor counts as 1
 - **Errors are specific.** They name the step and entry, like *Step 2 “Walls”, place 3: “Q” isn’t in the palette*. Inside a pack they start with the build: *Build 2 “Cottage”: Step 1 …*. Cubelight lists up to 12 at once.
 - **Notes don't stop the import.** Examples: unknown fields, blocks drawn like a nearby block, a `size` that differs from the blocks, overlapping builds in a pack.
 
-## Blocks Cubelight draws exactly
+## Blocks
 
-`amethyst_block`, `bamboo`, `birch_planks`, `black_concrete`, `blue_concrete`, `bookshelf`, `candle`, `chain`, `cherry_leaves`, `cherry_planks`, `cherry_stairs`, `cobblestone`, `dark_oak_door`, `diamond_block`, `diorite_wall`, `emerald_block`, `end_rod`, `glass`, `glowstone`, `gold_block`, `grass_block`, `gravel`, `gray_concrete`, `iron_bars`, `iron_door`, `lantern`, `light_blue_concrete`, `light_blue_stained_glass`, `light_blue_wool`, `light_gray_concrete`, `lime_concrete`, `lime_stained_glass`, `lime_wool`, `moss_block`, `oak_leaves`, `oak_log`, `oak_planks`, `orange_stained_glass`, `orange_wool`, `oxidized_copper`, `oxidized_cut_copper`, `pink_candle`, `pink_concrete`, `pink_petals`, `pink_stained_glass`, `pink_terracotta`, `pink_wool`, `polished_deepslate`, `prismarine_bricks`, `purple_stained_glass`, `purple_wool`, `purpur_block`, `purpur_stairs`, `red_concrete`, `red_wool`, `sand`, `sea_lantern`, `smooth_quartz`, `spruce_door`, `spruce_planks`, `stone_bricks`, `water`, `white_concrete`, `white_stained_glass`, `white_wool`, `yellow_concrete`, `yellow_stained_glass`, `yellow_wool`.
+The full list is in [`blocks.md`](blocks.md) (for people) and [`blocks.json`](blocks.json) (for tools): 1,165 blocks from Minecraft Java 26.1, each with its name, its Bedrock id where that differs, its category and the shape Cubelight draws.
 
-All of them are `minecraft:` ids. Any other block works too; see Palette.
+| Category | Blocks | What's in it |
+|---|---|---|
+| Structure | 322 | Stone, bricks, wood: blocks, stairs, slabs, walls, fences, doors. |
+| Trim & colour | 143 | Concrete, terracotta, copper, prismarine and purpur. |
+| Wool | 80 | Wool, carpets, beds and banners in all 16 colours. |
+| Glass | 35 | Glass and panes, clear and stained. |
+| Light & detail | 218 | Lights, metal and gem blocks, signs, heads, pots. |
+| Garden | 229 | Ground, plants, leaves, ores, ice and coral. |
+| Redstone & tools | 118 | Redstone parts, rails, workstations, storage. |
+| Technical | 20 | Creative-only blocks: portals, command blocks, barriers. |
+
+Shapes follow the id: `_stairs`, `_slab`, `_wall`, `_fence`, `_pane`, `_door`, `_trapdoor`, carpets, torches, flowers and other plants each get their own. Doors, panes, gates, signs and stairs take `"facing": "x"` to run along X instead of Z. The looks are drawn by Cubelight; they aren't Minecraft's textures.
 
 ## Versions
 
@@ -227,6 +238,7 @@ Cubelight also still reads the manuals it exported before version 1 (a `steps` l
 |---|---|
 | [`cubelight-v1.schema.json`](cubelight-v1.schema.json) | JSON Schema for builds and packs. |
 | [`prompt.md`](prompt.md) | A copy-ready prompt that teaches an assistant the format. |
+| [`blocks.md`](blocks.md), [`blocks.json`](blocks.json) | Every block a file can use, with Bedrock ids, categories and shapes. Made by `npm run gen:blocks`. |
 | [`examples/stone-watchtower.cubelight.json`](examples/stone-watchtower.cubelight.json) | A build exported from Cubelight. |
 | [`examples/harbour-village.cubelight.json`](examples/harbour-village.cubelight.json) | A pack: two written-out builds and one from the library, one of them turned. |
 | [`examples/assistant-fishing-cottage.cubelight.json`](examples/assistant-fishing-cottage.cubelight.json) | A build Claude wrote from `prompt.md` alone, unedited. It read on the first try. |

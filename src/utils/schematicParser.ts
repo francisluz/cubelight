@@ -1,4 +1,4 @@
-import { VANILLA_BLOCKS } from '../data/blocks';
+import { VANILLA_BLOCKS, blockForMinecraftId } from '../data/blocks';
 import type { Voxel } from '../data/cathedralVoxels';
 import type { PhaseDef, ProjectDifficulty, SerializedCustomProject } from '../types/project';
 
@@ -218,7 +218,9 @@ export function mapMinecraftIdToBlockId(rawMcId: string): string | null {
   const id = stripMinecraftId(rawMcId);
   if (!id || IGNORED_BLOCKS.has(id)) return null;
 
-  // Direct hit against our Vanilla registry
+  // Any Minecraft block Cubelight knows
+  const known = blockForMinecraftId(id);
+  if (known) return known;
   if (VANILLA_BLOCKS[id]) return id;
 
   // Doors

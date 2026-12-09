@@ -51,6 +51,7 @@ const CHIPS: ['here' | BlockCategory | 'trim', string][] = [
   ['Glass', 'Glass'],
   ['Treasure & Light', 'Light'],
   ['Garden', 'Garden'],
+  ['Redstone & Tools', 'Redstone'],
 ];
 
 interface EditorScreenProps {
@@ -275,9 +276,11 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ initial, go, onSave,
     return Object.values(VANILLA_BLOCKS).filter((b) => {
       if (q) return b.name.toLowerCase().includes(q) || b.mcId.includes(q);
       if (chip === 'here') return here.has(b.id);
+      // The full Minecraft list is there to search; the chips show Cubelight's own picks.
+      if (b.extra || (b.generated && chip !== 'Redstone & Tools')) return false;
       if (chip === 'trim') return b.category === 'Pastel Trim' || b.category === 'Rainbow Wool';
       return b.category === chip;
-    });
+    }).slice(0, 240);
   }, [query, chip, draft.voxels]);
 
   const preview = useMemo(() => (mode === '3d' ? hydrateCustomProject(draft, 99) : null), [mode, draft]);
@@ -486,7 +489,7 @@ export const EditorScreen: React.FC<EditorScreenProps> = ({ initial, go, onSave,
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder={`Any of ${Object.keys(VANILLA_BLOCKS).length} blocks`}
+                placeholder={`Any of ${Object.keys(VANILLA_BLOCKS).length.toLocaleString("en-US")} blocks`}
                 aria-label="Find a block"
                 className="h-10 w-full rounded-[10px] border border-line bg-bedrock pl-9 pr-3 text-[14px] placeholder:text-faint focus:border-now focus:outline-none"
               />

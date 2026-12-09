@@ -1,4 +1,4 @@
-import { VANILLA_BLOCKS, registerExtraBlock } from '../data/blocks';
+import { VANILLA_BLOCKS, blockForMinecraftId, registerExtraBlock } from '../data/blocks';
 import type { Voxel } from '../data/cathedralVoxels';
 import type { BuildMeta, BuildProject, PhaseDef, ProjectDifficulty, SerializedCustomProject } from '../types/project';
 import { difficultyFor, estimateMinutes } from '../utils/importManual';
@@ -127,16 +127,11 @@ export interface ReadOptions {
 // Blocks: Minecraft ids ↔ Cubelight's own blocks
 // ---------------------------------------------------------------------------
 
-const NEVER_DIRECT = new Set(['koi_orange', 'koi_gold']);
-const BY_MC_ID = new Map<string, string>();
-for (const [id, def] of Object.entries(VANILLA_BLOCKS)) {
-  const mc = bareId(def.mcId);
-  if (!BY_MC_ID.has(mc)) BY_MC_ID.set(mc, id);
-}
-
 function bareId(raw: string) {
   return raw.trim().toLowerCase().replace(/^minecraft:/, '').replace(/\[.*\]$/, '');
 }
+
+const NEVER_DIRECT = new Set(['koi_orange', 'koi_gold']);
 
 const ID_PATTERN = /^(minecraft:)?[a-z0-9_]+(\[[^\]]*\])?$/;
 
@@ -145,12 +140,14 @@ export function resolveBlock(javaId: string, look?: string): { blockId: string |
   if (look && VANILLA_BLOCKS[look]) return { blockId: look, nearest: false };
   const bare = bareId(javaId);
   if (bare === 'air' || bare === 'cave_air' || bare === 'void_air') return { blockId: null, nearest: false };
+  // Any Minecraft block, by its Java id (an older one, or the Bedrock id, works too).
+  const known = blockForMinecraftId(bare);
+  if (known) return { blockId: known, nearest: false };
   // Registered from an earlier file: still only drawn like the nearest block.
   if (VANILLA_BLOCKS[bare]?.extra) return { blockId: bare, nearest: true };
+  // One of Cubelight's own ids, from a saved build.
   if (VANILLA_BLOCKS[bare] && !NEVER_DIRECT.has(bare)) return { blockId: bare, nearest: false };
-  const byMc = BY_MC_ID.get(bare);
-  if (byMc) return { blockId: byMc, nearest: false };
-  // Not one Cubelight draws: keep the real id and name, draw it like the nearest block.
+  // Not a Minecraft block Cubelight knows (a mod's, or a typo): keep the id and name, draw it like the nearest block.
   const like = mapMinecraftIdToBlockId(javaId) ?? 'stone_bricks';
   return { blockId: registerExtraBlock(bare, like, formatMinecraftBlockLabel(bare)), nearest: true };
 }
@@ -174,8 +171,11 @@ export function ensureBlocks(voxels: { blockId: string }[]) {
 
 /** The palette entry Cubelight writes for one of its own blocks. */
 function paletteEntryFor(blockId: string): PaletteEntry {
-  const java = VANILLA_BLOCKS[blockId]?.mcId ?? `minecraft:${blockId}`;
-  return resolveBlock(java).blockId === blockId ? java : { java, look: blockId };
+  const def = VANILLA_BLOCKS[blockId];
+  const java = def?.mcId ?? `minecraft:${blockId}`;
+  const exact = resolveBlock(java).blockId === blockId;
+  if (exact && !def?.bedrock) return java;
+  return { java, ...(def?.bedrock ? { bedrock: `minecraft:${def.bedrock}` } : {}), ...(exact ? {} : { look: blockId }) };
 }
 
 // ---------------------------------------------------------------------------
@@ -798,6 +798,8 @@ function pretty(v: unknown, pad: string, key: string): string {
   if (v && typeof v === 'object') {
     const entries = Object.entries(v).filter(([, x]) => x !== undefined);
     if (entries.length === 0) return '{}';
+    // Palette: one block per line, even when it has a Bedrock id or a look.
+    if (key === 'palette') return `{\n${entries.map(([k, x]) => `${inner}${JSON.stringify(k)}: ${inline(x)}`).join(',\n')}\n${pad}}`;
     return `{\n${entries.map(([k, x]) => `${inner}${JSON.stringify(k)}: ${pretty(x, inner, k)}`).join(',\n')}\n${pad}}`;
   }
   return JSON.stringify(v);
