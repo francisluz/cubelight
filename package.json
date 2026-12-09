@@ -41,5 +41,12 @@
   },
   "description": "Any Minecraft build, one step at a time.",
   "license": "MIT",
-  "homepage": "https://entry.fyi/cubelight/apps/cubelight"
+  "homepage": "https://entry.fyi/cubelight/apps/cubelight",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/francisluz/cubelight.git"
+  },
+  "bugs": {
+    "url": "https://github.com/francisluz/cubelight/issues"
+  }
 }
