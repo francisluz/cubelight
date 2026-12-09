@@ -33,7 +33,7 @@ THE FORMAT (version 1)
 PLACEMENTS
 - Fill box, every block between two opposite corners:
   { "fill": "KEY", "from": [x, y, z], "to": [x, y, z] }
-- Walls only (four sides, no floor or ceiling), for rooms and towers:
+- Walls only, for rooms and towers: the four sides of the box, one block thick and full height, with no floor or ceiling:
   { "fill": "KEY", "from": [x, y, z], "to": [x, y, z], "walls": true }
 - Single blocks, one spot or a list:
   { "block": "KEY", "at": [x, y, z] }
@@ -41,9 +41,10 @@ PLACEMENTS
 - Remove blocks (doorways, openings) with the built-in key "air":
   { "block": "air", "at": [[0, 1, -4], [0, 2, -4]] }
 - Optional on any placement: "note": "Front door" (a label shown in the 3D view).
+- Doors are two blocks tall: place the door block at both heights. Stairs, slabs, beds and trapdoors: just use their block id; Cubelight doesn't store which way they face, so mention it in "about" or "tip" if it matters.
 
 COORDINATES
-- Whole numbers. Y is up; Y 0 is the ground layer, so floors usually sit at Y 0 or Y 1.
+- Whole numbers. Y is up. Y 0 is the ground layer (grass, sand, water); the floor of a building goes on Y 1.
 - Centre the build on X 0, Z 0. The front faces -Z.
 - Later placements replace earlier ones at the same spot, even in later steps. So: walls first, then windows and doors over them.
 

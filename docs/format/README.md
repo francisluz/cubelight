@@ -45,7 +45,7 @@ That is a 5 × 5 oak floor, three layers of oak walls (four sides only), two gla
 ## Coordinates
 
 - Whole numbers only: `[x, y, z]`.
-- **Y is up.** Y 0 is the ground layer; build upward from there. Y may go from −64 to 512.
+- **Y is up.** Y 0 is the ground layer (grass, sand, water); a building's floor usually goes on Y 1. Y may go from −64 to 512.
 - X and Z run along the ground, each within ±1000. Centre a build on X 0, Z 0 so it turns neatly inside a pack.
 - X+ is east, Z+ is south, as in Minecraft. The front of a build usually faces −Z (north).
 
@@ -116,7 +116,7 @@ Each entry in `place` is one of these:
 { "fill": "S", "from": [-3, 1, -3], "to": [3, 4, 3] }
 ```
 
-**Walls only**: the four sides of the box, with no floor and no ceiling. This is the usual way to make a room.
+**Walls only**: the four sides of the box, one block thick and full height, with no floor and no ceiling. This is the usual way to make a room.
 
 ```json
 { "fill": "S", "from": [-3, 1, -3], "to": [3, 4, 3], "walls": true }
@@ -139,6 +139,8 @@ Any entry may also have:
 
 - `note`: a short label for those blocks, e.g. `"Front door"`. Shown when someone taps a block in the 3D view.
 - `facing`: `"x"` or `"z"`, the way a door or pane runs.
+
+Doors are two blocks tall: place the door block at both heights. Cubelight doesn't store block states, so stairs, slabs, beds and trapdoors are placed by their id alone; say which way they face in the step's `about` or `tip` when it matters.
 
 Rules:
 
@@ -226,6 +228,6 @@ Cubelight also still reads the manuals it exported before version 1 (a `steps` l
 | [`prompt.md`](prompt.md) | A copy-ready prompt that teaches an assistant the format. |
 | [`examples/stone-watchtower.cubelight.json`](examples/stone-watchtower.cubelight.json) | A build exported from Cubelight. |
 | [`examples/harbour-village.cubelight.json`](examples/harbour-village.cubelight.json) | A pack: two written-out builds and one from the library, one of them turned. |
-| [`examples/assistant-*.cubelight.json`](examples/) | A build an assistant wrote from `prompt.md` alone. |
+| [`examples/assistant-fishing-cottage.cubelight.json`](examples/assistant-fishing-cottage.cubelight.json) | A build Claude wrote from `prompt.md` alone, unedited. It read on the first try. |
 
 The reader and writer are in [`src/format/cubelight.ts`](../../src/format/cubelight.ts). `npm run test:format` checks that every library build survives export and import, and that the examples read.
