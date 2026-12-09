@@ -18,14 +18,17 @@ import { getOwnKey } from './ownKey';
  */
 
 /**
- * The model. Measured on Vertex (global, 9 Dec) on the same small request:
- * gemini-4-hydrogen at its lowest thinking level (LOW) took 5.8–33 s, with
- * 500–1,600 thinking tokens and frequent 429s; gemini-3.5-flash with MINIMAL
- * thinking took about 2.4 s (one outlier at 15 s). entry.fetch allows 15 s, so
- * Cubelight uses the Flash model. To go back, change these two constants.
+ * The model: gemini-4-hydrogen, the owner's choice (9 Dec). It always thinks
+ * first: LOW is its lowest level (MINIMAL and thinkingBudget are refused), and
+ * a small call took 5.8–33 s on Vertex with 500–1,600 thinking tokens and some
+ * 429s. entry.fetch allows 15 s, so the calls are small, run two at a time,
+ * stalls get a second copy, and a step that still fails is kept for a retry.
+ * Measured alternative: gemini-3.5-flash with MINIMAL thinking took about
+ * 2–4 s a call (set both constants: 'gemini-3.5-flash', 'MINIMAL', and
+ * HEDGE_AFTER_MS to 6000).
  */
-export const GEMINI_MODEL = 'gemini-3.5-flash';
-export const THINKING_LEVEL = 'MINIMAL';
+export const GEMINI_MODEL = 'gemini-4-hydrogen';
+export const THINKING_LEVEL = 'LOW';
 const GEMINI_API = 'https://generativelanguage.googleapis.com';
 const GEMINI_PATH = `/v1beta/models/${GEMINI_MODEL}:generateContent`;
 export const VERTEX_API = 'https://aiplatform.googleapis.com';
@@ -70,8 +73,8 @@ function explain(status: number, text: string, own: boolean): AiError {
   return new AiError(`The AI call failed (${status}).`, 'other');
 }
 
-/** A call that hasn't answered by now has most likely stalled: normal answers take 1–8 s. */
-const HEDGE_AFTER_MS = 6000;
+/** A call that hasn't answered by now has most likely stalled: hydrogen's normal answers take 5–12 s. */
+const HEDGE_AFTER_MS = 10000;
 
 const transient = (e: unknown) =>
   e instanceof AiError && (e.kind === 'too_slow' || e.kind === 'unavailable' || e.kind === 'quota' || e.kind === 'bad_answer');
@@ -133,7 +136,7 @@ async function generateOnce<T>(call: JsonCall): Promise<T> {
       temperature: call.temperature ?? 0.7,
       // Thinking is what makes a call slow; see GEMINI_MODEL.
       thinkingConfig: { thinkingLevel: THINKING_LEVEL },
-      maxOutputTokens: call.maxOutputTokens ?? 2400,
+      maxOutputTokens: call.maxOutputTokens ?? 4000,
     },
   });
 

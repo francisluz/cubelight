@@ -178,8 +178,8 @@ export async function writeManual(req: ManualRequest, onProgress?: (done: number
       system: system(req.manualStyle),
       prompt: `Write the manual for this build.\n\n${JSON.stringify({ ...context(req), steps: req.steps })}`,
       schema: FULL_SCHEMA,
-      maxOutputTokens: 2400,
-    });
+      maxOutputTokens: 4000,
+    }, 3);
   }
 
   type Outline = Omit<AiGeneratedManualPayload, 'steps'> & { steps: { id: number; phase: number; shortLabel: string }[] };
@@ -200,8 +200,8 @@ export async function writeManual(req: ManualRequest, onProgress?: (done: number
       steps: req.steps.map((s) => ({ id: s.id, name: s.name, yMin: s.yMin, yMax: s.yMax, blockCount: s.blockCount, topBlocks: s.topBlocks.slice(0, 4), hints: s.spatialHints })),
     })}`,
     schema: OUTLINE_SCHEMA,
-    maxOutputTokens: 2400,
-  });
+    maxOutputTokens: 4000,
+  }, 3);
   const named = new Map(outline.steps.map((s) => [s.id, s]));
 
   const chunks: StepDigest[][] = [];
@@ -216,7 +216,7 @@ export async function writeManual(req: ManualRequest, onProgress?: (done: number
         steps: chunk.map((s) => ({ ...s, name: named.get(s.id)?.shortLabel, phase: named.get(s.id)?.phase })),
       })}`,
       schema: DETAIL_SCHEMA,
-      maxOutputTokens: 2400,
+      maxOutputTokens: 4000,
     });
     onProgress?.((done += chunk.length), req.steps.length);
     return r;

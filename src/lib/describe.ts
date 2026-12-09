@@ -302,7 +302,7 @@ async function stepShapes(prompt: string, outline: Outline, st: BuildPlan['steps
     ].join('\n\n'),
     schema: shapesSchema(allowedBlocks(opts.survival)),
     temperature: 0.6,
-    maxOutputTokens: 2000,
+    maxOutputTokens: 4000,
   });
   const shapes = (r.shapes ?? []).slice(0, SHAPES_PER_STEP).map((sh) => ({ ...sh, step: st.step }) as Shape);
   if (shapes.length === 0) throw new Error('no shapes');
@@ -322,7 +322,7 @@ async function planFrom(prompt: string, opts: DescribeOptions, onStatus: Progres
     prompt: `${prompt}\n\nFirst, outline the build: its name, layout, phases and steps. Don't list shapes yet.`,
     schema: OUTLINE_SCHEMA,
     temperature: 0.8,
-    maxOutputTokens: 2400,
+    maxOutputTokens: 4000,
   }, 3);
   if (!Array.isArray(outline?.steps) || outline.steps.length === 0) {
     throw new Error('The AI sent back an empty plan. Try again, or say a little more about the build.');
