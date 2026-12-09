@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://cubelight.app/format/v1.schema.json",
   "title": "Cubelight build file, version 1",
-  "description": "A Minecraft build as a step-by-step manual (type \"build\"), or several builds placed together into one Megabuild (type \"pack\"). Spec: https://cubelight.app/format",
+  "description": "A Minecraft build as a step-by-step manual (type \"build\"), or several builds placed together into one Megabuild (type \"pack\"). Spec: https://cubelight.app/pages/format",
   "oneOf": [{ "$ref": "#/$defs/buildFile" }, { "$ref": "#/$defs/packFile" }],
   "$defs": {
     "coord": {

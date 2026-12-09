@@ -767,10 +767,11 @@ export function buildBodyFrom(project: BuildProject, voxels: Voxel[], meta: Buil
   };
 }
 
-export const SCHEMA_URL = 'https://cubelight.app/format/v1.schema.json';
+/** Where the format is explained. The schema's $id names it but doesn't load, so files don't carry "$schema". */
+export const FORMAT_PAGE = 'https://cubelight.app/pages/format';
 
 export function buildFileFrom(project: BuildProject, voxels: Voxel[], meta?: BuildMeta): BuildFile {
-  return { $schema: SCHEMA_URL, format: 'cubelight', version: 1, type: 'build', ...buildBodyFrom(project, voxels, meta) };
+  return { format: 'cubelight', version: 1, type: 'build', ...buildBodyFrom(project, voxels, meta) };
 }
 
 /** One line for short things: a placement, a coordinate, a size, a phase. */

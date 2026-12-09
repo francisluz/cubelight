@@ -7,7 +7,6 @@ import {
   buildBodyFrom,
   buildFileFrom,
   fileNameFor,
-  SCHEMA_URL,
   stringifyCubelight,
   type PackFile,
   type PackMember,
@@ -63,7 +62,6 @@ export function packMembers(entries: PackEntry[]): PackMember[] {
 /** Library builds go in by id; the visitor's own builds are written out in full. */
 export function packFileText(pack: SavedPack, entries: PackEntry[], rawById: Map<string, SerializedCustomProject>) {
   const file: PackFile = {
-    $schema: SCHEMA_URL,
     format: 'cubelight',
     version: 1,
     type: 'pack',

@@ -3,7 +3,8 @@
 A Cubelight file is plain JSON that describes a Minecraft build as a step-by-step manual. One file holds either one **build** or a **pack** (several builds placed together into one Megabuild).
 
 - Extension: `.cubelight.json`. Any text editor or JSON tool can open it.
-- Schema: [`cubelight-v1.schema.json`](cubelight-v1.schema.json) (JSON Schema 2020-12), published at `https://cubelight.app/format/v1.schema.json`.
+- Schema: [`cubelight-v1.schema.json`](cubelight-v1.schema.json) (JSON Schema 2020-12). Its `$id`, `https://cubelight.app/format/v1.schema.json`, names the schema; it isn't a link that loads yet.
+- The public page: https://cubelight.app/pages/format (spec, prompt, schema and examples to copy or download).
 - Examples: [`examples/`](examples/).
 - A prompt to give ChatGPT, Claude or Gemini: [`prompt.md`](prompt.md).
 
@@ -68,7 +69,7 @@ That is a 5 × 5 oak floor, three layers of oak walls (four sides only), two gla
 | `palette` | yes | The blocks it uses, each with a short key. See below. |
 | `phases` | no | Named groups of steps: `[{ "id": 1, "title": "Base and walls" }]`. |
 | `steps` | yes | The steps in building order, 1 to 64 of them. |
-| `$schema` | no | The schema URL, for editors that check JSON. |
+| `$schema` | no | Allowed and ignored. Cubelight doesn't write it: the schema has no address an editor can load yet. |
 
 Cubelight ignores fields it doesn't know and says so when it reads the file.
 
