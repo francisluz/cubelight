@@ -81,6 +81,14 @@ export interface ProjectProgressState {
   updatedAt?: number;
 }
 
+/** What a build file says besides steps and blocks, kept so an export matches the import. */
+export interface BuildMeta {
+  author?: string;
+  style?: string;
+  survival?: boolean;
+  editions?: ('java' | 'bedrock')[];
+}
+
 /** Where a manual under My manuals came from. */
 export type ManualOrigin = 'import' | 'editor' | 'ai';
 
@@ -91,6 +99,8 @@ export interface SerializedCustomProject {
   sourceFile?: string;
   /** Describe it: the idea, options and every version's plan and text. */
   ai?: AiMeta;
+  /** From a Cubelight file: author, style, survival, editions. */
+  meta?: BuildMeta;
   updatedAt?: number;
   title: string;
   tagline: string;
@@ -109,4 +119,23 @@ export interface SerializedCustomProject {
     instructions: { title: string; detail: string; coords: string }[];
   }[];
   voxels: Voxel[];
+}
+
+/** A pack: several builds placed together to make one Megabuild. */
+export interface PackItem {
+  /** Stable key for this spot in the pack. */
+  key: string;
+  projectId: string;
+  at: [number, number, number];
+  turn: 0 | 90 | 180 | 270;
+}
+
+export interface SavedPack {
+  id: string;
+  title: string;
+  tagline: string;
+  author?: string;
+  items: PackItem[];
+  sourceFile?: string;
+  updatedAt?: number;
 }

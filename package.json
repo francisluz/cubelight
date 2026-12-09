@@ -10,7 +10,8 @@
     "build:only": "vite build",
     "preview": "vite preview",
     "lint": "tsc --noEmit",
-    "check:entry": "tsx scripts/check-bundle.ts"
+    "check:entry": "tsx scripts/check-bundle.ts",
+    "test:format": "tsx scripts/test-format.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",
