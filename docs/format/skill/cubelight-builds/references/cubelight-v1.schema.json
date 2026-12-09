@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cubelight.app/format/v1.schema.json",
+  "title": "Cubelight build file, version 1",
+  "description": "A Minecraft build as a step-by-step manual (type \"build\"), or several builds placed together into one Megabuild (type \"pack\"). Spec: https://cubelight.app/pages/format",
+  "oneOf": [{ "$ref": "#/$defs/buildFile" }, { "$ref": "#/$defs/packFile" }],
+  "$defs": {
+    "coord": {
+      "description": "[x, y, z] in blocks. Y is up; Y 0 is the ground layer.",
+      "type": "array",
+      "prefixItems": [
+        { "type": "integer", "minimum": -1000, "maximum": 1000 },
+        { "type": "integer", "minimum": -64, "maximum": 512 },
+        { "type": "integer", "minimum": -1000, "maximum": 1000 }
+      ],
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "blockId": {
+      "description": "A Minecraft block id, with or without \"minecraft:\", e.g. \"minecraft:stone_bricks\". Any of Minecraft's 1,165 Java blocks; the list Cubelight draws, with Bedrock ids and shapes: https://cubelight.app/pages/format#blocks (also blocks.json beside this schema). Block states in [] are allowed and ignored.",
+      "type": "string",
+      "pattern": "^(minecraft:)?[a-z0-9_]+(\\[[^\\]]*\\])?$"
+    },
+    "paletteKey": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_]{1,32}$",
+      "not": { "const": "air" }
+    },
+    "paletteEntry": {
+      "oneOf": [
+        { "$ref": "#/$defs/blockId" },
+        {
+          "type": "object",
+          "properties": {
+            "java": { "$ref": "#/$defs/blockId" },
+            "bedrock": { "$ref": "#/$defs/blockId", "description": "Only when the Bedrock id differs from the Java one." },
+            "look": { "type": "string", "description": "One of Cubelight's own block ids to draw it with. Written by Cubelight; assistants can leave it out." }
+          },
+          "required": ["java"]
+        }
+      ]
+    },
+    "extras": {
+      "note": { "type": "string", "description": "A short label for these blocks, e.g. \"Front door\"." },
+      "facing": { "enum": ["x", "z"], "description": "\"x\" for a door, pane, gate or sign in a wall that runs along Z, or stairs that climb along X. Leave it out (or \"z\") for a wall along X or stairs that climb along Z." }
+    },
+    "fill": {
+      "title": "Fill box",
+      "description": "Every block from one corner to the opposite corner. With walls: true, only the four sides (no floor or ceiling).",
+      "type": "object",
+      "properties": {
+        "fill": { "type": "string", "description": "A palette key, or \"air\" to remove blocks." },
+        "from": { "$ref": "#/$defs/coord" },
+        "to": { "$ref": "#/$defs/coord" },
+        "walls": { "type": "boolean" },
+        "note": { "$ref": "#/$defs/extras/note" },
+        "facing": { "$ref": "#/$defs/extras/facing" }
+      },
+      "required": ["fill", "from", "to"],
+      "not": { "required": ["block"] }
+    },
+    "block": {
+      "title": "Single blocks",
+      "type": "object",
+      "properties": {
+        "block": { "type": "string", "description": "A palette key, or \"air\" to remove blocks." },
+        "at": {
+          "description": "One [x, y, z], or a list of them.",
+          "oneOf": [{ "$ref": "#/$defs/coord" }, { "type": "array", "items": { "$ref": "#/$defs/coord" }, "minItems": 1 }]
+        },
+        "note": { "$ref": "#/$defs/extras/note" },
+        "facing": { "$ref": "#/$defs/extras/facing" }
+      },
+      "required": ["block", "at"],
+      "not": { "required": ["fill"] }
+    },
+    "step": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "description": "2–4 words, e.g. \"Stone footing\"." },
+        "title": { "type": "string" },
+        "phase": { "type": "integer", "description": "The id of a phase in \"phases\"." },
+        "about": { "type": "string", "description": "One or two sentences on what this step builds." },
+        "tip": { "type": "string", "description": "A tip for lining things up." },
+        "helper": { "type": "string", "description": "A job for a second builder." },
+        "instructions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "title": { "type": "string" }, "detail": { "type": "string" }, "coords": { "type": "string" } },
+            "required": ["title"]
+          }
+        },
+        "place": {
+          "description": "Applied in order; where two place at the same spot, the later one wins.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 4000,
+          "items": { "oneOf": [{ "$ref": "#/$defs/fill" }, { "$ref": "#/$defs/block" }] }
+        }
+      },
+      "required": ["name", "place"]
+    },
+    "buildBody": {
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "tagline": { "type": "string" },
+        "author": { "type": "string" },
+        "style": { "type": "string" },
+        "difficulty": { "enum": ["Starter", "Intermediate", "Masterpiece"] },
+        "time": { "type": "string" },
+        "size": {
+          "type": "object",
+          "properties": { "width": { "type": "integer" }, "length": { "type": "integer" }, "height": { "type": "integer" } },
+          "required": ["width", "length", "height"]
+        },
+        "survival": { "type": "boolean" },
+        "editions": { "type": "array", "items": { "enum": ["java", "bedrock"] }, "uniqueItems": true },
+        "palette": {
+          "type": "object",
+          "minProperties": 1,
+          "maxProperties": 128,
+          "propertyNames": { "$ref": "#/$defs/paletteKey" },
+          "additionalProperties": { "$ref": "#/$defs/paletteEntry" }
+        },
+        "phases": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": { "id": { "type": "integer" }, "title": { "type": "string", "minLength": 1 } },
+            "required": ["id", "title"]
+          }
+        },
+        "steps": { "type": "array", "minItems": 1, "maxItems": 64, "items": { "$ref": "#/$defs/step" } }
+      },
+      "required": ["title", "palette", "steps"]
+    },
+    "buildFile": {
+      "allOf": [
+        { "$ref": "#/$defs/buildBody" },
+        {
+          "type": "object",
+          "properties": {
+            "$schema": { "type": "string" },
+            "format": { "const": "cubelight" },
+            "version": { "const": 1 },
+            "type": { "const": "build" }
+          },
+          "required": ["format", "version", "type"]
+        }
+      ]
+    },
+    "packFile": {
+      "type": "object",
+      "properties": {
+        "$schema": { "type": "string" },
+        "format": { "const": "cubelight" },
+        "version": { "const": 1 },
+        "type": { "const": "pack" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "tagline": { "type": "string" },
+        "author": { "type": "string" },
+        "builds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 24,
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": { "$ref": "#/$defs/coord", "description": "Where the build's own [0,0,0] goes in the Megabuild." },
+              "turn": { "enum": [0, 90, 180, 270], "description": "Degrees clockwise seen from above, around the build's own [0,0,0], before moving it to \"at\"." },
+              "build": { "$ref": "#/$defs/buildBody" },
+              "library": {
+                "type": "string",
+                "description": "A Cubelight library build instead of a written-out one.",
+                "enum": [
+                  "rainbow-cathedral",
+                  "cherry-treehouse",
+                  "coral-lighthouse",
+                  "japanese-concrete-deck",
+                  "giant-brick-toy-shop",
+                  "celestial-sky-observatory",
+                  "modern-resort-city"
+                ]
+              }
+            },
+            "required": ["at"],
+            "oneOf": [{ "required": ["build"] }, { "required": ["library"] }]
+          }
+        }
+      },
+      "required": ["format", "version", "type", "title", "builds"]
+    }
+  }
+}

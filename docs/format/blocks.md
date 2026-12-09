@@ -5,7 +5,7 @@ A Cubelight file can use any of these 1,165 Minecraft blocks (Java 26.1, Bedrock
 - **Id:** what goes in a palette, like `"W": "minecraft:oak_planks"`. `minecraft:` is optional.
 - **Bedrock:** given only where Bedrock Edition uses another id (182 blocks). Cubelight writes it into its own exports; an assistant can leave it out. A Bedrock id written in place of the Java one is read too.
 - **Older names** still read: `chain` (now `iron_chain`), `grass` (now `short_grass`), `grass_path` (now `dirt_path`).
-- **Shape:** how Cubelight draws it. Doors, panes, gates, signs and stairs take `"facing": "x"` to run along X instead of Z.
+- **Shape:** how Cubelight draws it. Doors, panes, gates and signs take `"facing": "x"` when their wall runs along Z; stairs take it to climb along X.
 - A block that isn't on this list (a mod's, say) still reads: Cubelight keeps its id and name and draws it like the nearest block here, with a note.
 
 For tools, the same list is in [`blocks.json`](blocks.json).

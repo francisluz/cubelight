@@ -139,7 +139,7 @@ Each entry in `place` is one of these:
 Any entry may also have:
 
 - `note`: a short label for those blocks, e.g. `"Front door"`. Shown when someone taps a block in the 3D view.
-- `facing`: `"x"` or `"z"`, the way a door, pane, gate, sign or stairs runs.
+- `facing`: `"x"` for a door, pane, gate or sign set in a wall that runs along Z (an east or west wall), and for stairs that climb along X; leave it out (or `"z"`) for a wall along X or stairs that climb along Z.
 
 Doors are two blocks tall: place the door block at both heights. Cubelight doesn't store block states, so stairs, slabs, beds and trapdoors are placed by their id alone; say which way they face in the step's `about` or `tip` when it matters.
 
@@ -224,7 +224,7 @@ The full list is in [`blocks.md`](blocks.md) (for people) and [`blocks.json`](bl
 | Redstone & tools | 118 | Redstone parts, rails, workstations, storage. |
 | Technical | 20 | Creative-only blocks: portals, command blocks, barriers. |
 
-Shapes follow the id: `_stairs`, `_slab`, `_wall`, `_fence`, `_pane`, `_door`, `_trapdoor`, carpets, torches, flowers and other plants each get their own. Doors, panes, gates, signs and stairs take `"facing": "x"` to run along X instead of Z. The looks are drawn by Cubelight; they aren't Minecraft's textures.
+Shapes follow the id: `_stairs`, `_slab`, `_wall`, `_fence`, `_pane`, `_door`, `_trapdoor`, carpets, torches, flowers and other plants each get their own. Doors, panes, gates and signs take `"facing": "x"` when their wall runs along Z, and stairs take it to climb along X. The looks are drawn by Cubelight; they aren't Minecraft's textures.
 
 ## Versions
 
@@ -237,10 +237,12 @@ Cubelight also still reads the manuals it exported before version 1 (a `steps` l
 | File | What it is |
 |---|---|
 | [`cubelight-v1.schema.json`](cubelight-v1.schema.json) | JSON Schema for builds and packs. |
+| [`skill/cubelight-builds/`](skill/cubelight-builds/SKILL.md) | The format as an Agent Skill: `SKILL.md` alone has everything an assistant needs (planning, rules, every block id, examples, a final check), with the schema, `blocks.json` and the examples beside it in `references/`. Made by `npm run gen:skill`; `npm run test:format` fails if it drifts. |
 | [`prompt.md`](prompt.md) | A copy-ready prompt that teaches an assistant the format. |
 | [`blocks.md`](blocks.md), [`blocks.json`](blocks.json) | Every block a file can use, with Bedrock ids, categories and shapes. Made by `npm run gen:blocks`. |
 | [`examples/stone-watchtower.cubelight.json`](examples/stone-watchtower.cubelight.json) | A build exported from Cubelight. |
 | [`examples/harbour-village.cubelight.json`](examples/harbour-village.cubelight.json) | A pack: two written-out builds and one from the library, one of them turned. |
 | [`examples/assistant-fishing-cottage.cubelight.json`](examples/assistant-fishing-cottage.cubelight.json) | A build Claude wrote from `prompt.md` alone, unedited. It read on the first try. |
+| [`examples/skill-blacksmith.cubelight.json`](examples/skill-blacksmith.cubelight.json), [`examples/skill-farm-pack.cubelight.json`](examples/skill-farm-pack.cubelight.json) | A build and a pack Claude wrote from the skill's `SKILL.md` alone, unedited. Both read on the first try with no notes. |
 
 The reader and writer are in [`src/format/cubelight.ts`](../../src/format/cubelight.ts). `npm run test:format` checks that every library build survives export and import, and that the examples read.

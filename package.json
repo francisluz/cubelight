@@ -12,7 +12,8 @@
     "lint": "tsc --noEmit",
     "check:entry": "tsx scripts/check-bundle.ts",
     "test:format": "tsx scripts/test-format.ts",
-    "gen:blocks": "tsx scripts/blocks/gen-blocks.ts && tsx scripts/blocks/gen-reference.ts"
+    "gen:blocks": "tsx scripts/blocks/gen-blocks.ts && tsx scripts/blocks/gen-reference.ts && tsx scripts/skill/gen-skill.ts",
+    "gen:skill": "tsx scripts/skill/gen-skill.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.1",

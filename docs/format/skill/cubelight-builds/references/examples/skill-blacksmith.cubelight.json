@@ -1,0 +1,130 @@
+{
+  "format": "cubelight",
+  "version": 1,
+  "type": "build",
+  "title": "Village blacksmith",
+  "tagline": "A small spruce smithy with a stone forge, a tall chimney and a fenced yard with an anvil.",
+  "author": "Claude",
+  "style": "Medieval",
+  "survival": true,
+  "editions": ["java", "bedrock"],
+  "palette": {
+    "G": "minecraft:grass_block",
+    "C": "minecraft:cobblestone",
+    "P": "minecraft:spruce_planks",
+    "L": "minecraft:dark_oak_log",
+    "B": "minecraft:stone_bricks",
+    "R": "minecraft:dark_oak_stairs",
+    "S": "minecraft:dark_oak_slab",
+    "W": "minecraft:spruce_door",
+    "K": "minecraft:campfire",
+    "F": "minecraft:spruce_fence",
+    "T": "minecraft:spruce_fence_gate",
+    "A": "minecraft:anvil"
+  },
+  "phases": [
+    { "id": 1, "title": "Base and walls" },
+    { "id": 2, "title": "Forge, roof and chimney" },
+    { "id": 3, "title": "Yard and anvil" }
+  ],
+  "steps": [
+    {
+      "name": "Ground and floor",
+      "phase": 1,
+      "about": "Lay a 13 × 17 patch of grass, then a 9 × 6 cobblestone floor on top of it for the smithy.",
+      "tip": "The floor runs X -4 to 4 and Z 0 to 5; the open grass in front (toward -Z) becomes the yard.",
+      "helper": "Count the 9 cobblestones along the front edge.",
+      "place": [
+        { "fill": "G", "from": [-6, 0, -8], "to": [6, 0, 8] },
+        { "fill": "C", "from": [-4, 1, 0], "to": [4, 1, 5], "note": "Smithy floor" }
+      ]
+    },
+    {
+      "name": "Plank walls",
+      "phase": 1,
+      "about": "Raise three layers of spruce plank walls around the edge of the floor, with a dark oak log in each corner.",
+      "tip": "Walls only: leave the inside empty so there is room for the forge.",
+      "helper": "Stack the four corner logs, three high.",
+      "place": [
+        { "fill": "P", "from": [-4, 2, 0], "to": [4, 4, 5], "walls": true },
+        { "fill": "L", "from": [-4, 2, 0], "to": [-4, 4, 0] },
+        { "fill": "L", "from": [4, 2, 0], "to": [4, 4, 0] },
+        { "fill": "L", "from": [-4, 2, 5], "to": [-4, 4, 5] },
+        { "fill": "L", "from": [4, 2, 5], "to": [4, 4, 5] }
+      ]
+    },
+    {
+      "name": "Door and windows",
+      "phase": 1,
+      "about": "Set a spruce door in the middle of the front wall and knock out open window holes in the front and side walls, like an old forge with shutters.",
+      "tip": "The window holes are all on the middle layer, one block above the floor-level blocks.",
+      "helper": "Break out the two front window holes.",
+      "place": [
+        { "block": "W", "at": [[0, 2, 0], [0, 3, 0]], "note": "Front door" },
+        { "block": "air", "at": [[-2, 3, 0], [2, 3, 0]], "note": "Front windows" },
+        { "block": "air", "at": [[-4, 3, 2], [-4, 3, 3], [4, 3, 2], [4, 3, 3]], "note": "Side windows" }
+      ]
+    },
+    {
+      "name": "Stone forge",
+      "phase": 2,
+      "about": "Build a stone brick hearth against the back wall on the right, put a campfire in it, and cap it with a stone hood. Swap the back wall behind it for stone bricks too.",
+      "tip": "The forge is three blocks wide, X 1 to 3, right up against the back wall. The campfire sits in the middle on top of the hearth.",
+      "helper": "Light the campfire last, once the stone around it is done.",
+      "place": [
+        { "fill": "B", "from": [1, 2, 5], "to": [3, 4, 5], "note": "Chimney back" },
+        { "fill": "B", "from": [1, 2, 4], "to": [3, 2, 4], "note": "Hearth" },
+        { "block": "B", "at": [[1, 3, 4], [3, 3, 4]] },
+        { "block": "K", "at": [2, 3, 4], "note": "Forge fire" },
+        { "fill": "B", "from": [1, 4, 4], "to": [3, 4, 4], "note": "Hood" }
+      ]
+    },
+    {
+      "name": "Dark oak roof",
+      "phase": 2,
+      "about": "Close the top of the walls, fill the triangle ends with planks, then lay rows of dark oak stairs up both sides to a slab ridge.",
+      "tip": "Each row of stairs is one block higher and one block further in; the roof hangs one block past the walls on every side.",
+      "helper": "Hand up the stairs, row by row.",
+      "place": [
+        { "fill": "P", "from": [-4, 5, 0], "to": [4, 5, 5], "walls": true },
+        { "fill": "P", "from": [-4, 6, 1], "to": [-4, 6, 4] },
+        { "fill": "P", "from": [4, 6, 1], "to": [4, 6, 4] },
+        { "fill": "P", "from": [-4, 7, 2], "to": [-4, 7, 3] },
+        { "fill": "P", "from": [4, 7, 2], "to": [4, 7, 3] },
+        { "fill": "R", "from": [-5, 5, -1], "to": [5, 5, -1] },
+        { "fill": "R", "from": [-5, 5, 6], "to": [5, 5, 6] },
+        { "fill": "R", "from": [-5, 6, 0], "to": [5, 6, 0] },
+        { "fill": "R", "from": [-5, 6, 5], "to": [5, 6, 5] },
+        { "fill": "R", "from": [-5, 7, 1], "to": [5, 7, 1] },
+        { "fill": "R", "from": [-5, 7, 4], "to": [5, 7, 4] },
+        { "fill": "S", "from": [-5, 8, 2], "to": [5, 8, 3], "note": "Ridge" }
+      ]
+    },
+    {
+      "name": "Tall chimney",
+      "phase": 2,
+      "about": "Carry the stone back wall up through the roof as a three-wide chimney, then finish with a one-block stack on top.",
+      "tip": "Stand on the roof behind the forge: the chimney goes straight up from the stone you already placed at X 1 to 3 in the back wall.",
+      "helper": "Count the layers out loud: the thin stack on top is three blocks tall.",
+      "place": [
+        { "fill": "B", "from": [1, 5, 5], "to": [3, 7, 5], "note": "Chimney" },
+        { "fill": "B", "from": [2, 8, 5], "to": [2, 10, 5], "note": "Chimney top" }
+      ]
+    },
+    {
+      "name": "Yard and anvil",
+      "phase": 3,
+      "about": "Fence a little yard in front of the smithy with a gate in the middle, then put the anvil and a log chopping block inside it.",
+      "tip": "The fence runs along Z -7 at the front and up both sides at X -4 and X 4 to meet the house corners; the gate lines up with the door.",
+      "helper": "Place the fence posts down one side while the other builder does the other.",
+      "place": [
+        { "fill": "F", "from": [-4, 1, -7], "to": [4, 1, -7] },
+        { "fill": "F", "from": [-4, 1, -6], "to": [-4, 1, -1] },
+        { "fill": "F", "from": [4, 1, -6], "to": [4, 1, -1] },
+        { "block": "T", "at": [0, 1, -7], "note": "Yard gate" },
+        { "block": "A", "at": [-2, 1, -3], "note": "Anvil" },
+        { "block": "L", "at": [2, 1, -4], "note": "Chopping block" }
+      ]
+    }
+  ]
+}

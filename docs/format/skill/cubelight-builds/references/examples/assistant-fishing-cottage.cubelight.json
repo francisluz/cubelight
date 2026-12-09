@@ -1,0 +1,127 @@
+{
+  "format": "cubelight",
+  "version": 1,
+  "type": "build",
+  "title": "Pier Fishing Cottage",
+  "tagline": "A cosy wooden cottage on a short pier, with a lantern at the end and a rowing boat waiting beside it.",
+  "author": "Claude",
+  "style": "cosy coastal",
+  "survival": true,
+  "editions": ["java", "bedrock"],
+  "palette": {
+    "W": "minecraft:water",
+    "SAND": "minecraft:sand",
+    "GR": "minecraft:grass_block",
+    "S": "minecraft:spruce_planks",
+    "L": "minecraft:spruce_log",
+    "O": "minecraft:oak_planks",
+    "N": "minecraft:lantern",
+    "D": "minecraft:spruce_door",
+    "G": "minecraft:glass_pane",
+    "C": "minecraft:cobblestone",
+    "RW": "minecraft:red_wool",
+    "WW": "minecraft:white_wool",
+    "BK": "minecraft:bookshelf"
+  },
+  "phases": [
+    { "id": 1, "title": "Water, pier and boat" },
+    { "id": 2, "title": "The cottage" },
+    { "id": 3, "title": "Roof and cosy details" }
+  ],
+  "steps": [
+    {
+      "name": "Water and shore",
+      "phase": 1,
+      "about": "Lay down the water at the front, a strip of sand, and grass at the back. The front of the build faces the water.",
+      "tip": "Water covers Z -7 to 2, sand is the single row at Z 3, grass fills Z 4 to 7.",
+      "helper": "Let the little builder place the sand strip along the shore.",
+      "place": [
+        { "fill": "W", "from": [-7, 0, -7], "to": [7, 0, 2], "note": "Water" },
+        { "fill": "SAND", "from": [-7, 0, 3], "to": [7, 0, 3], "note": "Sandy shore" },
+        { "fill": "GR", "from": [-7, 0, 4], "to": [7, 0, 7] }
+      ]
+    },
+    {
+      "name": "Wooden pier",
+      "phase": 1,
+      "about": "Build a three-block-wide pier from the cottage door out over the water, with posts and lanterns at the far end.",
+      "tip": "Keep the pier centred on X 0 so it lines up with the front door.",
+      "helper": "Place the lanterns on top of the end posts.",
+      "place": [
+        { "fill": "S", "from": [-1, 1, -7], "to": [1, 1, -1], "note": "Pier deck" },
+        { "block": "L", "at": [[-1, 0, -6], [1, 0, -6], [-1, 0, -2], [1, 0, -2]], "note": "Pier legs" },
+        { "fill": "L", "from": [-1, 2, -7], "to": [-1, 3, -7] },
+        { "fill": "L", "from": [1, 2, -7], "to": [1, 3, -7] },
+        { "block": "N", "at": [[-1, 4, -7], [1, 4, -7]], "note": "Pier-end lanterns" }
+      ]
+    },
+    {
+      "name": "Rowing-boat spot",
+      "phase": 1,
+      "about": "Add a small oak rowing boat floating beside the pier, tied to a mooring post.",
+      "tip": "The boat sits just right of the pier, between Z -6 and -3.",
+      "helper": "Tie up the boat by placing the mooring post and hop in for a test sit.",
+      "place": [
+        { "fill": "O", "from": [3, 0, -6], "to": [5, 0, -3], "note": "Boat floor" },
+        { "fill": "O", "from": [3, 1, -6], "to": [5, 1, -3], "walls": true, "note": "Boat sides" },
+        { "block": "air", "at": [[3, 1, -6], [5, 1, -6]] },
+        { "fill": "L", "from": [2, 0, -4], "to": [2, 2, -4], "note": "Mooring post" }
+      ]
+    },
+    {
+      "name": "Floor and walls",
+      "phase": 2,
+      "about": "Raise the cottage floor over the shore and water edge, then build four oak walls with log corners.",
+      "tip": "The floor covers X -3 to 3 and Z 0 to 6, so the pier meets the front wall at Z 0.",
+      "helper": "Place the four corner logs, one in each corner.",
+      "place": [
+        { "block": "L", "at": [[-3, 0, 0], [3, 0, 0], [-3, 0, 2], [3, 0, 2]], "note": "Stilts over the water" },
+        { "fill": "O", "from": [-3, 1, 0], "to": [3, 1, 6], "note": "Cottage floor" },
+        { "fill": "O", "from": [-3, 2, 0], "to": [3, 4, 6], "walls": true },
+        { "fill": "L", "from": [-3, 2, 0], "to": [-3, 4, 0] },
+        { "fill": "L", "from": [3, 2, 0], "to": [3, 4, 0] },
+        { "fill": "L", "from": [-3, 2, 6], "to": [-3, 4, 6] },
+        { "fill": "L", "from": [3, 2, 6], "to": [3, 4, 6] }
+      ]
+    },
+    {
+      "name": "Door and windows",
+      "phase": 2,
+      "about": "Put the door in the middle of the front wall and glass windows in the front, sides and back.",
+      "tip": "Keep the door on X 0, facing the pier.",
+      "helper": "Pop in the glass panes for the windows.",
+      "place": [
+        { "block": "D", "at": [[0, 2, 0], [0, 3, 0]], "note": "Front door" },
+        { "block": "G", "at": [[-2, 3, 0], [2, 3, 0], [-3, 3, 3], [3, 3, 3], [0, 3, 6]], "note": "Windows" }
+      ]
+    },
+    {
+      "name": "Stepped roof",
+      "phase": 3,
+      "about": "Stack spruce plank layers that shrink by one block on every side, with a small overhang at the bottom.",
+      "tip": "The first layer is one block wider than the walls all round, so centre it on X 0, Z 3.",
+      "helper": "Fill in the top layers, which are small and quick.",
+      "place": [
+        { "fill": "S", "from": [-4, 5, -1], "to": [4, 5, 7], "note": "Roof edge" },
+        { "fill": "S", "from": [-3, 6, 0], "to": [3, 6, 6] },
+        { "fill": "S", "from": [-2, 7, 1], "to": [2, 7, 5] },
+        { "fill": "S", "from": [-1, 8, 2], "to": [1, 8, 4] },
+        { "block": "S", "at": [0, 9, 3], "note": "Roof top" }
+      ]
+    },
+    {
+      "name": "Chimney and inside",
+      "phase": 3,
+      "about": "Add a cobblestone chimney through the roof, then a bed and a bookshelf with a lantern inside.",
+      "tip": "The chimney sits at the back right of the roof, on X 2, Z 4.",
+      "helper": "Make the bed with the red and white wool, then place the lantern on the shelf.",
+      "place": [
+        { "fill": "C", "from": [2, 5, 4], "to": [2, 9, 4], "note": "Chimney" },
+        { "block": "WW", "at": [-2, 2, 5], "note": "Pillow (swap for a real bed if you have one)" },
+        { "block": "RW", "at": [-2, 2, 4], "note": "Blanket" },
+        { "fill": "BK", "from": [2, 2, 5], "to": [2, 3, 5] },
+        { "block": "N", "at": [2, 4, 5], "note": "Reading lantern" }
+      ]
+    }
+  ]
+}

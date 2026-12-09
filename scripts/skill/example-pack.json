@@ -1,0 +1,62 @@
+{
+  "format": "cubelight",
+  "version": 1,
+  "type": "pack",
+  "title": "Village corner",
+  "tagline": "A well and a market stall beside the Cherry treehouse.",
+  "author": "Cubelight",
+  "builds": [
+    {
+      "at": [0, 0, 0],
+      "build": {
+        "title": "Stone well",
+        "palette": { "G": "minecraft:grass_block", "C": "minecraft:cobblestone", "A": "minecraft:water", "F": "minecraft:oak_fence", "S": "minecraft:oak_slab" },
+        "steps": [
+          {
+            "name": "Well ring",
+            "place": [
+              { "fill": "G", "from": [-2, 0, -2], "to": [2, 0, 2] },
+              { "fill": "C", "from": [-1, 1, -1], "to": [1, 1, 1], "walls": true },
+              { "block": "A", "at": [0, 1, 0] }
+            ]
+          },
+          {
+            "name": "Posts and roof",
+            "place": [
+              { "block": "F", "at": [[-1, 2, -1], [1, 2, -1], [-1, 2, 1], [1, 2, 1], [-1, 3, -1], [1, 3, -1], [-1, 3, 1], [1, 3, 1]] },
+              { "fill": "S", "from": [-1, 4, -1], "to": [1, 4, 1] }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at": [8, 0, 0],
+      "turn": 90,
+      "build": {
+        "title": "Market stall",
+        "palette": { "P": "minecraft:oak_planks", "F": "minecraft:oak_fence", "W": "minecraft:white_wool", "R": "minecraft:red_wool", "B": "minecraft:barrel" },
+        "steps": [
+          {
+            "name": "Counter and posts",
+            "place": [
+              { "fill": "P", "from": [-2, 1, -1], "to": [2, 1, -1] },
+              { "fill": "F", "from": [-2, 1, 1], "to": [-2, 3, 1] },
+              { "fill": "F", "from": [2, 1, 1], "to": [2, 3, 1] },
+              { "block": "B", "at": [[-1, 1, 1], [1, 1, 1]] }
+            ]
+          },
+          {
+            "name": "Striped awning",
+            "place": [
+              { "fill": "W", "from": [-2, 4, -1], "to": [2, 4, 1] },
+              { "fill": "R", "from": [-1, 4, -1], "to": [-1, 4, 1] },
+              { "fill": "R", "from": [1, 4, -1], "to": [1, 4, 1] }
+            ]
+          }
+        ]
+      }
+    },
+    { "at": [-24, 0, 0], "library": "cherry-treehouse" }
+  ]
+}

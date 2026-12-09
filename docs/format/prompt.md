@@ -41,7 +41,7 @@ PLACEMENTS
 - Remove blocks (doorways, openings) with the built-in key "air":
   { "block": "air", "at": [[0, 1, -4], [0, 2, -4]] }
 - Optional on any placement: "note": "Front door" (a label shown in the 3D view).
-- Doors are two blocks tall: place the door block at both heights. Stairs, slabs, beds and trapdoors: just use their block id; Cubelight doesn't store which way they face, so mention it in "about" or "tip" if it matters.
+- Doors are two blocks tall: place the door block at both heights. Add "facing": "x" to a door, pane, gate or sign in a wall that runs along Z (east or west wall), and to stairs that climb along X. Slabs, beds and trapdoors: just use their block id, and say which way they face in "about" or "tip" if it matters.
 
 COORDINATES
 - Whole numbers. Y is up. Y 0 is the ground layer (grass, sand, water); the floor of a building goes on Y 1.

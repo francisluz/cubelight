@@ -22,9 +22,9 @@ export const FILE_BLOCK_CAP = 32_000;
 /** Blocks in a whole pack's Megabuild. */
 export const PACK_BLOCK_CAP = 64_000;
 export const PACK_BUILD_CAP = 24;
-const MAX_STEPS = 64;
-const MAX_PLACE = 4_000;
-const MAX_PALETTE = 128;
+export const MAX_STEPS = 64;
+export const MAX_PLACE = 4_000;
+export const MAX_PALETTE = 128;
 /** Cells a file may touch while filling boxes, so a typo like [0,0,0]→[9999,9,9999] fails fast. */
 const MAX_WORK = 4_000_000;
 const XZ_LIMIT = 1_000;

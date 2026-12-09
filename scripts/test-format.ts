@@ -21,6 +21,7 @@ import {
   stringifyCubelight,
 } from '../src/format/cubelight';
 import { VANILLA_BLOCKS } from '../src/data/blocks';
+import { SKILL_DIR, skillFiles } from './skill/gen-skill';
 
 let passed = 0;
 const fails: string[] = [];
@@ -289,6 +290,29 @@ test('the library builds use no stand-in blocks', () => {
     }
   }
 });
+// --- The skill ----------------------------------------------------------------------
+test('the Cubelight skill is up to date (npm run gen:skill)', () => {
+  const files = skillFiles();
+  for (const [path, text] of files) {
+    let onDisk = '';
+    try {
+      onDisk = readFileSync(join(SKILL_DIR, path), 'utf8');
+    } catch {
+      assert.fail(`${path} is missing`);
+    }
+    assert.ok(onDisk === text, `${path} differs from what the generator makes`);
+  }
+  // Every block id in the skill's list is one Cubelight knows, and every block is in it.
+  const skill = files.get('SKILL.md')!;
+  assert.match(skill, /^---\nname: cubelight-builds\ndescription: /);
+  for (const b of mcSource.blocks) {
+    if (/^(air|cave_air|void_air)$/.test(b.id)) continue;
+    const dyed = b.id.match(/^(white|orange|magenta|light_blue|yellow|lime|pink|gray|light_gray|cyan|purple|blue|brown|green|red|black)_(.+)$/);
+    const listed = new RegExp(`(^|[ ,])${b.id}(,|$)`, 'm').test(skill) || (dyed && skill.includes(`Kinds: `) && new RegExp(`Kinds: [^\\n]*\\b${dyed[2]}[,.]`).test(skill));
+    assert.ok(listed, `${b.id} isn't in SKILL.md`);
+  }
+});
+
 test('unknown keys are a note, not an error', () => {
   const f = JSON.parse(JSON.stringify(tiny));
   f.materials = [];

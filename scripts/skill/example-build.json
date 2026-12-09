@@ -1,0 +1,92 @@
+{
+  "format": "cubelight",
+  "version": 1,
+  "type": "build",
+  "title": "Garden shed",
+  "tagline": "A small spruce shed with a stair roof and a lantern inside.",
+  "author": "Cubelight",
+  "style": "Cottage",
+  "survival": true,
+  "editions": ["java", "bedrock"],
+  "palette": {
+    "G": "minecraft:grass_block",
+    "C": "minecraft:cobblestone",
+    "W": "minecraft:spruce_planks",
+    "L": "minecraft:oak_log",
+    "D": "minecraft:spruce_door",
+    "P": "minecraft:glass_pane",
+    "R": "minecraft:spruce_stairs",
+    "S": "minecraft:spruce_slab",
+    "T": "minecraft:lantern",
+    "F": "minecraft:poppy"
+  },
+  "phases": [{ "id": 1, "title": "Base and walls" }, { "id": 2, "title": "Roof and details" }],
+  "steps": [
+    {
+      "name": "Ground and base",
+      "phase": 1,
+      "about": "Lay an 11 × 9 lawn, then a 7 × 5 cobblestone base on top of it for the floor.",
+      "tip": "The base runs X -3 to 3 and Z -2 to 2; the door side faces -Z.",
+      "helper": "Count the 7 cobblestones along the front edge.",
+      "place": [
+        { "fill": "G", "from": [-5, 0, -4], "to": [5, 0, 4] },
+        { "fill": "C", "from": [-3, 1, -2], "to": [3, 1, 2] }
+      ]
+    },
+    {
+      "name": "Plank walls",
+      "phase": 1,
+      "about": "Raise three layers of spruce walls on the base, with an oak log in each corner.",
+      "tip": "Walls only: leave the inside empty.",
+      "helper": "Stack the four corner logs.",
+      "place": [
+        { "fill": "W", "from": [-3, 2, -2], "to": [3, 4, 2], "walls": true },
+        { "fill": "L", "from": [-3, 2, -2], "to": [-3, 4, -2] },
+        { "fill": "L", "from": [3, 2, -2], "to": [3, 4, -2] },
+        { "fill": "L", "from": [-3, 2, 2], "to": [-3, 4, 2] },
+        { "fill": "L", "from": [3, 2, 2], "to": [3, 4, 2] }
+      ]
+    },
+    {
+      "name": "Door and windows",
+      "phase": 1,
+      "about": "Set the door in the middle of the front wall and four glass panes into the walls.",
+      "tip": "The side windows sit in walls that run along Z, so they face x.",
+      "helper": "Place the two front windows.",
+      "place": [
+        { "block": "D", "at": [[0, 2, -2], [0, 3, -2]], "note": "Front door" },
+        { "block": "P", "at": [[-2, 3, -2], [2, 3, -2]], "note": "Front windows" },
+        { "block": "P", "at": [[-3, 3, 0], [3, 3, 0]], "facing": "x", "note": "Side windows" }
+      ]
+    },
+    {
+      "name": "Stair roof",
+      "phase": 2,
+      "about": "Close the top of the walls, then lay rows of spruce stairs up both sides to a slab ridge.",
+      "tip": "Each row of stairs is one block higher and one block further in; the roof hangs one block past the walls.",
+      "helper": "Hand up the stairs, row by row.",
+      "place": [
+        { "fill": "W", "from": [-3, 5, -2], "to": [3, 5, 2], "walls": true },
+        { "fill": "W", "from": [-3, 6, -1], "to": [-3, 6, 1] },
+        { "fill": "W", "from": [3, 6, -1], "to": [3, 6, 1] },
+        { "fill": "R", "from": [-4, 5, -3], "to": [4, 5, -3] },
+        { "fill": "R", "from": [-4, 5, 3], "to": [4, 5, 3] },
+        { "fill": "R", "from": [-4, 6, -2], "to": [4, 6, -2] },
+        { "fill": "R", "from": [-4, 6, 2], "to": [4, 6, 2] },
+        { "fill": "R", "from": [-4, 7, -1], "to": [4, 7, -1] },
+        { "fill": "R", "from": [-4, 7, 1], "to": [4, 7, 1] },
+        { "fill": "S", "from": [-4, 7, 0], "to": [4, 7, 0], "note": "Ridge" }
+      ]
+    },
+    {
+      "name": "Lantern and flowers",
+      "phase": 2,
+      "about": "Put a lantern on the floor inside and two poppies by the front corners.",
+      "helper": "Plant the poppies.",
+      "place": [
+        { "block": "T", "at": [0, 2, 1], "note": "Lantern" },
+        { "block": "F", "at": [[-4, 1, -3], [4, 1, -3]] }
+      ]
+    }
+  ]
+}

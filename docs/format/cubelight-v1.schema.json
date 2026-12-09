@@ -42,7 +42,7 @@
     },
     "extras": {
       "note": { "type": "string", "description": "A short label for these blocks, e.g. \"Front door\"." },
-      "facing": { "enum": ["x", "z"], "description": "The way a door, pane, gate, sign or stairs runs." }
+      "facing": { "enum": ["x", "z"], "description": "\"x\" for a door, pane, gate or sign in a wall that runs along Z, or stairs that climb along X. Leave it out (or \"z\") for a wall along X or stairs that climb along Z." }
     },
     "fill": {
       "title": "Fill box",
