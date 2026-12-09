@@ -8,6 +8,7 @@ import type { Voxel } from '../data/cathedralVoxels';
 import type { ManualStep } from '../data/manualSteps';
 import type { BuildProject } from '../types/project';
 import { FocusHud } from './FocusHud';
+import { CameraBar, type CameraView } from './CameraBar';
 
 const FOCUS_IDLE_MS = 4000;
 
@@ -1126,11 +1127,11 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
     requestRender();
   }, [voxels, currentStep.id, viewMode, activeLayerY, showPreviousSteps, highlightedBlockId]);
 
-  const cameraViews: ['front' | 'side' | 'top' | 'inside', string][] = [
-    ['front', '1 Front'],
-    ['side', '2 Side'],
-    ['top', '3 Top'],
-    ...(project.cameraPresets.some((p) => p.key === 'inside') ? ([['inside', 'Inside']] as ['inside', string][]) : []),
+  const cameraViews: CameraView[] = [
+    'front',
+    'side',
+    'top',
+    ...(project.cameraPresets.some((p) => p.key === 'inside') ? (['inside'] as const) : []),
   ];
 
   return (
@@ -1198,6 +1199,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
                   key={mode}
                   type="button"
                   aria-pressed={viewMode === mode}
+                  {...(mode === 'ghost' ? { 'data-key': 'G', 'aria-keyshortcuts': 'G' } : mode === 'layer' ? { 'data-key': 'L', 'aria-keyshortcuts': 'L' } : {})}
                   onClick={() => onChangeViewMode(mode)}
                   className={`rounded-[7px] px-3 py-1.5 text-[13px] font-medium transition-colors ${
                     viewMode === mode ? 'bg-raised text-ink' : 'text-muted hover:text-ink'
@@ -1228,28 +1230,12 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
               </button>
               </>
             ) : (
-              <div className="pointer-events-auto absolute bottom-3.5 left-4 z-10 flex items-center gap-0.5 rounded-[10px] border border-line bg-panel/90 p-1 font-mono text-[12px]">
-                <button
-                  type="button"
-                  onClick={() => snapView('reset')}
-                  title="Back to the starting view (0)"
-                  className="inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1.5 text-ink hover:bg-raised"
-                >
-                  <LocateFixed className="h-3.5 w-3.5" />
-                  Recenter
-                </button>
-                <span className="mx-0.5 h-5 w-px bg-line" aria-hidden="true" />
-                {cameraViews.map(([view, label]) => (
-                  <button
-                    key={view}
-                    type="button"
-                    onClick={() => snapView(view)}
-                    className="rounded-[7px] px-2.5 py-1.5 text-ink hover:bg-raised"
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              <CameraBar
+                views={cameraViews}
+                onSnap={snapView}
+                onRecenter={() => snapView('reset')}
+                className="pointer-events-auto absolute bottom-3.5 left-4 z-10"
+              />
             )}
 
             {viewMode === 'layer' && (

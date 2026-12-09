@@ -335,3 +335,26 @@ html { -webkit-tap-highlight-color: transparent; }
   :where(button:not(:disabled), a[href], summary, .cl-press, .cl-press-card):active { scale: none; }
   .cl-toast-in { animation: none; }
 }
+
+/* ---- Hold Cmd or Ctrl: every control with a shortcut shows its key ---- */
+:where(html.cl-show-keys [data-key]) { position: relative; }
+html.cl-show-keys [data-key]::after {
+  content: attr(data-key);
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  z-index: 5;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  background: var(--color-now);
+  color: #1A1206;
+  font: 600 10.5px/1 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: 0;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.45);
+  pointer-events: none;
+}

@@ -6,9 +6,9 @@ import { VANILLA_BLOCKS, getBlockSwatchUrl } from '../data/blocks';
 import { CubelightMarkSmall } from './brand/CubelightMark';
 import { StepSegmentsBar } from './StepSegmentsBar';
 import { Swatch } from './ui';
+import { CameraBar, type CameraView } from './CameraBar';
 import type { ViewportViewMode } from './VoxelStage3D';
 
-type CameraView = 'front' | 'side' | 'top' | 'inside';
 
 export interface FocusHudProps {
   compact: boolean;
@@ -30,7 +30,7 @@ export interface FocusHudProps {
   onHide: () => void;
   folded: boolean;
   onToggleFold: () => void;
-  cameraViews: [CameraView, string][];
+  cameraViews: CameraView[];
   onSnap: (view: CameraView) => void;
   /** Glide the camera back to where this step's view starts. */
   onRecenter: () => void;
@@ -98,6 +98,7 @@ const ViewSwitch: React.FC<{ value: ViewportViewMode; onChange: (m: ViewportView
         key={mode}
         type="button"
         aria-pressed={value === mode}
+        {...(mode === 'ghost' ? { 'data-key': 'G', 'aria-keyshortcuts': 'G' } : mode === 'layer' ? { 'data-key': 'L', 'aria-keyshortcuts': 'L' } : {})}
         onClick={() => onChange(mode)}
         className={`rounded-[8px] text-[13px] transition-colors ${compact ? 'h-10 px-2.5' : 'h-[30px] px-3'} ${
           value === mode ? 'bg-raised font-semibold text-ink' : 'font-medium text-muted hover:text-ink'
@@ -170,6 +171,7 @@ const DesktopFocus: React.FC<FocusHudProps> = (p) => {
         <button
           type="button"
           onClick={p.onHide}
+          aria-keyshortcuts="H"
           className={`inline-flex h-10 items-center gap-2 rounded-[10px] px-3 text-[13px] font-medium text-ink/90 hover:text-ink ${PANEL}`}
         >
           <EyeOff className="h-4 w-4" />
@@ -178,6 +180,7 @@ const DesktopFocus: React.FC<FocusHudProps> = (p) => {
         <button
           type="button"
           onClick={p.onExit}
+          aria-keyshortcuts="Escape"
           className="inline-flex h-10 items-center gap-2 rounded-[10px] border border-now/45 bg-now/15 px-3 text-[13px] font-semibold text-now-light backdrop-blur-sm hover:bg-now/25"
         >
           <Minimize2 className="h-4 w-4" />
@@ -191,23 +194,14 @@ const DesktopFocus: React.FC<FocusHudProps> = (p) => {
         </div>
       )}
 
-      <div
+      <CameraBar
         {...hover}
-        role="group"
-        aria-label="Camera"
-        className={`absolute left-4 z-20 flex items-center gap-0.5 rounded-[10px] p-1 font-mono text-[12px] max-[1639px]:top-[64px] min-[1640px]:bottom-5 ${PANEL} ${fade}`}
-      >
-        <button type="button" onClick={p.onRecenter} title="Back to the starting view (0)" className="inline-flex h-8 items-center gap-1.5 rounded-[7px] px-2.5 text-ink hover:bg-raised">
-          <LocateFixed className="h-3.5 w-3.5" />
-          Recenter
-        </button>
-        <span className="mx-0.5 h-5 w-px bg-line" aria-hidden="true" />
-        {p.cameraViews.map(([view, label]) => (
-          <button key={view} type="button" onClick={() => p.onSnap(view)} className="h-8 rounded-[7px] px-2.5 text-ink hover:bg-raised">
-            {label}
-          </button>
-        ))}
-      </div>
+        views={p.cameraViews}
+        onSnap={p.onSnap}
+        onRecenter={p.onRecenter}
+        tipsBelow="narrow"
+        className={`absolute left-4 z-20 max-[1239px]:top-[64px] min-[1240px]:bottom-5 ${fade}`}
+      />
 
       {p.folded ? (
         <section
@@ -233,6 +227,8 @@ const DesktopFocus: React.FC<FocusHudProps> = (p) => {
           <button
             type="button"
             onClick={p.onToggleFold}
+            data-key="C"
+            aria-keyshortcuts="C"
             aria-label="Show the step (C)"
             aria-expanded={false}
             title="Show the step (C)"
@@ -282,6 +278,8 @@ const DesktopFocus: React.FC<FocusHudProps> = (p) => {
                 <button
                   type="button"
                   onClick={p.onToggleFold}
+                  data-key="C"
+                  aria-keyshortcuts="C"
                   aria-label="Fold to progress (C)"
                   aria-expanded
                   title="Fold to progress (C)"
@@ -316,6 +314,8 @@ const DesktopFocus: React.FC<FocusHudProps> = (p) => {
               type="button"
               disabled={!f.prev}
               onClick={() => f.prev && p.onSelectStep(f.prev.id)}
+              data-key="←"
+              aria-keyshortcuts="ArrowLeft"
               className="h-10 rounded-[9px] border border-line px-3.5 text-[14px] font-medium text-ink/90 hover:text-ink disabled:opacity-40"
             >
               Previous
@@ -331,6 +331,7 @@ const DesktopFocus: React.FC<FocusHudProps> = (p) => {
             <button
               type="button"
               onClick={p.onDoneNext}
+              aria-keyshortcuts="Space"
               className="inline-flex h-10 items-center gap-2.5 rounded-[9px] bg-now px-4 text-[14px] font-semibold text-[#1A1206] hover:bg-now-light"
             >
               {doneLabel} <kbd className="font-mono text-[11px] font-normal text-[#5C3B06]">Space</kbd>
@@ -387,6 +388,8 @@ const PhoneFocus: React.FC<FocusHudProps> = (p) => {
           <button
             type="button"
             onClick={p.onToggleFold}
+            data-key="C"
+            aria-keyshortcuts="C"
             aria-expanded={!p.folded}
             aria-label={p.folded ? 'Show the step' : 'Fold to progress'}
             className="-mx-4 flex h-6 items-center justify-center"

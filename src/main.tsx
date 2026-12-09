@@ -1,9 +1,12 @@
+import { installShortcutReveal } from './lib/shortcutReveal';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 
 // iOS Safari only shows :active (the pressed look) once a touch listener exists.
 document.addEventListener('touchstart', () => undefined, { passive: true });
+
+installShortcutReveal();
 
 createRoot(document.getElementById('root')!).render(<App />);
 

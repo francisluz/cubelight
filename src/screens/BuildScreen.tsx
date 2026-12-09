@@ -146,6 +146,7 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({ store, ctx, theme, lay
       else if (e.key === '1') cameraRef.current?.snapView('front');
       else if (e.key === '2') cameraRef.current?.snapView('side');
       else if (e.key === '3') cameraRef.current?.snapView('top');
+      else if (e.key === '4') cameraRef.current?.snapView('inside');
       else if (e.key === ' ') {
         e.preventDefault();
         doneAndNext();
@@ -214,7 +215,7 @@ export const BuildScreen: React.FC<BuildScreenProps> = ({ store, ctx, theme, lay
             <Smartphone className="h-4 w-4" />
             Open on phone
           </Button>
-          <Button size="sm" className="h-9" onClick={() => setFocus(true)} title="Focus mode (F)">
+          <Button size="sm" className="h-9" onClick={() => setFocus(true)} title="Focus mode (F)" aria-keyshortcuts="F">
             <Maximize2 className="h-4 w-4" />
             Focus <kbd className="font-mono text-[11px] text-faint">F</kbd>
           </Button>
@@ -342,7 +343,7 @@ const BuildBottomBar: React.FC<{ ctx: BuildContext; onSelect: (id: number) => vo
   const last = project.phases[project.phases.length - 1];
   return (
     <div className="flex h-[92px] shrink-0 items-center gap-4 border-t border-line bg-panel px-5">
-      <Button onClick={onPrev} disabled={stepIndex === 0}>
+      <Button onClick={onPrev} disabled={stepIndex === 0} data-key="←" aria-keyshortcuts="ArrowLeft">
         Previous
       </Button>
       <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -355,7 +356,7 @@ const BuildBottomBar: React.FC<{ ctx: BuildContext; onSelect: (id: number) => vo
           <span className="truncate text-faint">{last && last !== first ? `Phase ${last.id}` : ''}</span>
         </div>
       </div>
-      <Button variant="primary" onClick={onNext} disabled={stepIndex >= project.steps.length - 1}>
+      <Button variant="primary" onClick={onNext} disabled={stepIndex >= project.steps.length - 1} data-key="→" aria-keyshortcuts="ArrowRight">
         Next step
       </Button>
     </div>
@@ -450,7 +451,7 @@ const BuildInspector: React.FC<{
         )}
       </div>
       <div className="border-t border-line p-[18px]">
-        <Button variant="placed" size="lg" className="w-full" onClick={onDone}>
+        <Button variant="placed" size="lg" className="w-full" onClick={onDone} aria-keyshortcuts="Space">
           {isDone ? `Step ${step.stageNumber} done · undo` : `Mark step ${step.stageNumber} done`}
           {!isDone && <kbd className="font-mono text-[11px] font-normal text-placed/70">Space</kbd>}
         </Button>
