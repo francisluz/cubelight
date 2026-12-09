@@ -282,3 +282,34 @@ html:not(.dark) .dot-grid {
 @media print {
   .no-print { display: none !important; }
 }
+
+/*
+ * Window controls (Entry for Mac, Windows and Linux open apps with no title bar:
+ * the traffic lights sit top left on a Mac, about 80 px; the controls top right on
+ * Windows and Linux, about 140 px; 36 px tall). The Window Controls Overlay
+ * variables say where they are; in a browser the fallbacks make every inset 0.
+ * One set, used by every top bar and the Focus mode corners.
+ */
+:root {
+  --cl-tb-left: env(titlebar-area-x, 0px);
+  --cl-tb-right: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+  --cl-tb-height: env(titlebar-area-height, 0px);
+}
+/* Debug: preview the desktop layouts in a browser (add the class to <html>). */
+html.cl-debug-mac-controls { --cl-tb-left: 80px; --cl-tb-right: 0px; --cl-tb-height: 36px; }
+html.cl-debug-win-controls { --cl-tb-left: 0px; --cl-tb-right: 140px; --cl-tb-height: 36px; }
+
+/* A top bar: its content keeps out of the controls' corners, and the bar moves the window. */
+.cl-titlebar {
+  padding-left: calc(var(--cl-tb-left) + 16px);
+  padding-right: calc(var(--cl-tb-right) + 16px);
+  app-region: drag;
+  -webkit-app-region: drag;
+}
+/* A drag area gets no mouse events: everything you can use in the bar opts out. */
+.cl-titlebar :is(button, a, input, select, textarea, label, summary, [role='button'], [role='group'], [role='menu'], [tabindex]) {
+  app-region: no-drag;
+  -webkit-app-region: no-drag;
+}
+/* Floating panels at the top of a full-window view sit below the controls' strip. */
+.cl-below-titlebar { margin-top: var(--cl-tb-height); }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { entryNow, loadEntry, type EntryRecord, type EntrySdk, type EntryVisitor } from '../lib/entry';
 import type { ProjectProgressState, SerializedCustomProject } from '../types/project';
 import type { CubelightStore } from './useCubelight';
+import { setOwnerMode } from '../lib/allowance';
 
 /**
  * Keeps builds, progress and gathered blocks in Entry data collections once a
@@ -211,6 +212,7 @@ export function useEntrySync(store: CubelightStore) {
         const v = await sdk.user.current();
         if (cancelled) return;
         setVisitor(v);
+        setOwnerMode(!!v.isOwner);
         if (!v.signedIn) {
           setStatus('anonymous');
           return;
@@ -257,6 +259,7 @@ export function useEntrySync(store: CubelightStore) {
     const sdk = entryNow();
     if (!sdk) return;
     await sdk.user.signOut().catch(() => null);
+    setOwnerMode(false);
     ready.current = false;
     mapRef.current = null;
     setVisitor((v) => (v ? { ...v, signedIn: false, name: undefined } : v));

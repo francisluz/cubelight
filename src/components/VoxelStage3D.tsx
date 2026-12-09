@@ -1379,7 +1379,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
           <button
             type="button"
             onClick={onToggleUiHidden}
-            className="frosted-glass pointer-events-auto absolute top-3 right-3 z-30 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#18181B]/78 text-[#F4F4F5] border border-white/12 text-xs font-medium hover:border-amber-500 transition-colors"
+            className="frosted-glass cl-below-titlebar pointer-events-auto absolute top-3 right-3 z-30 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#18181B]/78 text-[#F4F4F5] border border-white/12 text-xs font-medium hover:border-amber-500 transition-colors"
           >
             <Eye className="w-3.5 h-3.5 text-amber-400" />
             <span>Show Interface (H)</span>
@@ -1590,7 +1590,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
               style={{
                 transform: `translate3d(${offsets.topLeft?.x ?? 0}px, ${offsets.topLeft?.y ?? 0}px, 0)`,
               }}
-              className={`frosted-glass absolute top-3.5 left-3.5 z-20 w-[260px] rounded-xl bg-white/74 dark:bg-[#161618]/72 border border-black/10 dark:border-white/12 overflow-hidden ${
+              className={`frosted-glass cl-below-titlebar absolute top-3.5 left-3.5 z-20 w-[260px] rounded-xl bg-white/74 dark:bg-[#161618]/72 border border-black/10 dark:border-white/12 overflow-hidden ${
                 hideFocusChrome ? 'pointer-events-none' : 'pointer-events-auto'
               }`}
             >
@@ -1636,7 +1636,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
                   offsets.topCenter?.y ?? 0
                 }px, 0)`,
               }}
-              className={`frosted-glass hidden lg:flex absolute top-3.5 left-1/2 z-20 items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/74 dark:bg-[#161618]/72 border border-black/10 dark:border-white/12 ${
+              className={`frosted-glass cl-below-titlebar hidden lg:flex absolute top-3.5 left-1/2 z-20 items-center gap-2 px-2.5 py-1.5 rounded-xl bg-white/74 dark:bg-[#161618]/72 border border-black/10 dark:border-white/12 ${
                 hideFocusChrome ? 'pointer-events-none' : 'pointer-events-auto'
               }`}
             >
@@ -1662,7 +1662,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
               style={{
                 transform: `translate3d(${offsets.topRight?.x ?? 0}px, ${offsets.topRight?.y ?? 0}px, 0)`,
               }}
-              className={`frosted-glass absolute top-3.5 right-3.5 z-20 rounded-xl bg-white/74 dark:bg-[#161618]/72 border border-black/10 dark:border-white/12 overflow-hidden ${
+              className={`frosted-glass cl-below-titlebar absolute top-3.5 right-3.5 z-20 rounded-xl bg-white/74 dark:bg-[#161618]/72 border border-black/10 dark:border-white/12 overflow-hidden ${
                 hideFocusChrome ? 'pointer-events-none' : 'pointer-events-auto'
               }`}
             >

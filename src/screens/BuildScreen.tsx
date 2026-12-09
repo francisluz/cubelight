@@ -423,7 +423,7 @@ const PhoneBuild: React.FC<{
   const isLast = stepIndex >= project.steps.length - 1;
   return (
     <div className="flex min-h-dvh flex-col bg-bedrock">
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-bedrock px-2">
+      <header className="cl-titlebar sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-bedrock ">
         <button type="button" onClick={onBack} aria-label="Back to the library" className="grid h-10 w-10 place-items-center text-ink">
           <ChevronLeft className="h-5 w-5" />
         </button>

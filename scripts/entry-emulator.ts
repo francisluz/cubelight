@@ -8,6 +8,7 @@
  *   npm run build:only && npx tsx scripts/entry-emulator.ts   # http://localhost:4310
  *
  * Signing in from two browsers joins both to one account, as Entry does.
+ * EMU_OWNER=1 makes that account the app's owner (isOwner).
  */
 import fs from 'node:fs';
 import http from 'node:http';
@@ -64,7 +65,8 @@ http
       if (token && vid) {
         if (!accountVisitor) {
           accountVisitor = vid;
-          Object.assign(api.state.visitors.get(vid)!, { signedIn: true, name: 'Test Builder' });
+          // EMU_OWNER=1: the account that signs in owns the app (isOwner), as the page's owner would.
+          Object.assign(api.state.visitors.get(vid)!, { signedIn: true, name: 'Test Builder', isOwner: process.env.EMU_OWNER === '1' });
         } else if (vid !== accountVisitor) {
           // A later sign-in elsewhere: move this visitor's records to the account's visitor.
           for (const r of api.state.records) if (r.author === vid) r.author = accountVisitor;

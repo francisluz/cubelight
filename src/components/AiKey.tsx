@@ -13,7 +13,7 @@ export const AiKeyDialog: React.FC<{ open: boolean; onClose: () => void }> = ({ 
   const [value, setValue] = useState('');
   const [shown, setShown] = useState(false);
   const [saved, setSaved] = useState<string | null>(() => getOwnKey());
-  const { left } = useAllowance();
+  const { left, owner } = useAllowance();
 
   useEffect(() => {
     if (open) {
@@ -43,10 +43,17 @@ export const AiKeyDialog: React.FC<{ open: boolean; onClose: () => void }> = ({ 
       }
     >
       <div className="flex flex-col gap-4 text-[14px] leading-[1.55] text-muted">
-        <p className="m-0">
-          Cubelight gives everyone {AI_DAILY_ALLOWANCE} free AI builds a day: writing a manual’s steps, Describe it and each Change
-          something. {saved ? '' : `You have ${left} left today.`}
-        </p>
+        {owner ? (
+          <p className="m-0 rounded-[12px] border border-placed/30 bg-placed/10 px-4 py-3 text-ink">
+            You own Cubelight, so AI runs on the app’s key with no daily limit. Visitors get {AI_DAILY_ALLOWANCE} free AI builds a day.
+          </p>
+        ) : (
+          <p className="m-0">
+            Cubelight gives everyone {AI_DAILY_ALLOWANCE} free AI builds a day: writing a manual’s steps, Describe it and each Change
+            something. {saved ? '' : `You have ${left} left today.`}
+          </p>
+        )}
+        {(!owner || saved) && (
         <div className="rounded-[12px] border border-line bg-bedrock p-4">
           <h3 className="m-0 font-display text-[17px] font-bold text-ink">Use your own Gemini key</h3>
           <p className="m-0 mt-1.5">
@@ -102,7 +109,13 @@ export const AiKeyDialog: React.FC<{ open: boolean; onClose: () => void }> = ({ 
             Kept only in this browser, on this device. It isn’t saved to your Entry account, and it’s sent only to Google
             (generativelanguage.googleapis.com) when you use AI.
           </p>
+          {owner && saved && (
+            <p className="m-0 mt-2 text-[13px] text-now-light">
+              While this key is saved, your AI calls use it instead of the app’s key. Remove it to use the app’s key.
+            </p>
+          )}
         </div>
+        )}
       </div>
     </Dialog>
   );
@@ -110,7 +123,9 @@ export const AiKeyDialog: React.FC<{ open: boolean; onClose: () => void }> = ({ 
 
 /** "2 of 3 free AI builds left today · Use your own key", or "Using your own Gemini key". */
 export const AllowanceNote: React.FC<{ className?: string }> = ({ className = '' }) => {
-  const { left, total, ownKey } = useAllowance();
+  const { left, total, ownKey, owner } = useAllowance();
+  // The owner has no daily limit: nothing to count.
+  if (owner && !ownKey) return null;
   return (
     <p className={`m-0 text-[13px] text-muted ${className}`}>
       {ownKey ? (

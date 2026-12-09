@@ -23,6 +23,22 @@ export const OUT_OF_ALLOWANCE =
 const STORE = 'cubelight-ai-usage';
 const EVENT = 'cubelight-ai-usage';
 
+/**
+ * The app's owner, signed in with Entry inside the app (entry.user.current().isOwner),
+ * runs on the app's key with no daily limit. Set by the Entry sync at start-up and
+ * after sign-in or sign-out. Entry's own limits (20 calls a minute, 5,000 a day for
+ * the key) still apply.
+ */
+let ownerMode = false;
+export function setOwnerMode(isOwner: boolean) {
+  if (ownerMode === isOwner) return;
+  ownerMode = isOwner;
+  window.dispatchEvent(new Event(EVENT));
+}
+export function isOwnerMode() {
+  return ownerMode;
+}
+
 interface Usage {
   day: string;
   count: number;
@@ -85,7 +101,7 @@ export async function usedToday(): Promise<number> {
  * counts it when the action succeeds. A visitor's own key skips both.
  */
 export async function withAllowance<T>(action: () => Promise<T>): Promise<T> {
-  if (getOwnKey()) return action();
+  if (getOwnKey() || ownerMode) return action();
   const used = await usedToday();
   if (used >= AI_DAILY_ALLOWANCE) throw new AllowanceError();
   const result = await action();
@@ -109,12 +125,14 @@ export function useAllowance() {
   const [state, setState] = useState(() => ({
     left: Math.max(0, AI_DAILY_ALLOWANCE - readLocal().count),
     ownKey: !!getOwnKey(),
+    owner: ownerMode,
   }));
   useEffect(() => {
     let alive = true;
     const refresh = () => {
-      setState({ left: Math.max(0, AI_DAILY_ALLOWANCE - readLocal().count), ownKey: !!getOwnKey() });
-      void usedToday().then((u) => alive && setState({ left: Math.max(0, AI_DAILY_ALLOWANCE - u), ownKey: !!getOwnKey() }));
+      setState({ left: Math.max(0, AI_DAILY_ALLOWANCE - readLocal().count), ownKey: !!getOwnKey(), owner: ownerMode });
+      if (ownerMode) return;
+      void usedToday().then((u) => alive && setState({ left: Math.max(0, AI_DAILY_ALLOWANCE - u), ownKey: !!getOwnKey(), owner: ownerMode }));
     };
     refresh();
     window.addEventListener(EVENT, refresh);
