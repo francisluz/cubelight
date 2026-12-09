@@ -3,7 +3,9 @@ import { useCallback, useEffect, useState } from 'react';
 /** Screens, addressed by the URL hash so Back works and a build can be opened on a phone by link. */
 export type Route =
   | { name: 'library' }
-  | { name: 'build' | 'materials' | 'layers'; projectId: string }
+  /** packId: opened from a pack, so the way back leads there. */
+  | { name: 'build' | 'materials' | 'layers'; projectId: string; packId?: string }
+  | { name: 'pack'; packId: string }
   | { name: 'import' }
   | { name: 'new' }
   | { name: 'edit'; projectId?: string }
@@ -11,12 +13,15 @@ export type Route =
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
-  const [head, id] = parts;
+  const [head, id, sub, subId] = parts;
   switch (head) {
     case 'build':
     case 'materials':
     case 'layers':
-      return id ? { name: head, projectId: id } : { name: 'library' };
+      if (!id) return { name: 'library' };
+      return sub === 'pack' && subId ? { name: head, projectId: id, packId: subId } : { name: head, projectId: id };
+    case 'pack':
+      return id ? { name: 'pack', packId: id } : { name: 'library' };
     case 'import':
       return { name: 'import' };
     case 'new':
@@ -37,8 +42,11 @@ export function routeToHash(route: Route): string {
     case 'build':
     case 'materials':
     case 'layers':
+      return `#/${route.name}/${encodeURIComponent(route.projectId)}${route.packId ? `/pack/${encodeURIComponent(route.packId)}` : ''}`;
     case 'ai':
       return `#/${route.name}/${encodeURIComponent(route.projectId)}`;
+    case 'pack':
+      return `#/pack/${encodeURIComponent(route.packId)}`;
     case 'edit':
       return route.projectId ? `#/edit/${encodeURIComponent(route.projectId)}` : '#/edit';
     default:

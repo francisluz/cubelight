@@ -88,8 +88,8 @@ export const NewProjectScreen: React.FC<NewProjectScreenProps> = ({ go, onCreate
               <p className="m-0 mt-1.5 text-[14px] leading-[1.45] text-muted">Say what you imagine. You get a build, steps and a block list.</p>
             </div>
             <button type="button" onClick={() => go({ name: 'import' })} className="rounded-[14px] border border-line bg-panel px-4 py-4 text-left hover:border-[#3F3F46]">
-              <span className="font-display text-[18px] font-bold">Import a schematic</span>
-              <p className="m-0 mt-1.5 text-[14px] leading-[1.45] text-muted">.litematic, .schem, .nbt or .schematic from any site.</p>
+              <span className="font-display text-[18px] font-bold">Import a file</span>
+              <p className="m-0 mt-1.5 text-[14px] leading-[1.45] text-muted">A Cubelight file from any AI assistant, or a schematic from any site.</p>
             </button>
             <button type="button" onClick={() => go({ name: 'edit' })} className="rounded-[14px] border border-line bg-panel px-4 py-4 text-left hover:border-[#3F3F46]">
               <span className="font-display text-[18px] font-bold">Blank plot</span>

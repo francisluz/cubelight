@@ -31,6 +31,9 @@
     "progress": {
       "access": "visitor"
     },
+    "packs": {
+      "access": "visitor"
+    },
     "ai_usage": {
       "access": "visitor"
     }

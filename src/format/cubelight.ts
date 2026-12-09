@@ -145,10 +145,11 @@ export function resolveBlock(javaId: string, look?: string): { blockId: string |
   if (look && VANILLA_BLOCKS[look]) return { blockId: look, nearest: false };
   const bare = bareId(javaId);
   if (bare === 'air' || bare === 'cave_air' || bare === 'void_air') return { blockId: null, nearest: false };
+  // Registered from an earlier file: still only drawn like the nearest block.
+  if (VANILLA_BLOCKS[bare]?.extra) return { blockId: bare, nearest: true };
   if (VANILLA_BLOCKS[bare] && !NEVER_DIRECT.has(bare)) return { blockId: bare, nearest: false };
   const byMc = BY_MC_ID.get(bare);
   if (byMc) return { blockId: byMc, nearest: false };
-  if (VANILLA_BLOCKS[bare]?.extra) return { blockId: bare, nearest: true };
   // Not one Cubelight draws: keep the real id and name, draw it like the nearest block.
   const like = mapMinecraftIdToBlockId(javaId) ?? 'stone_bricks';
   return { blockId: registerExtraBlock(bare, like, formatMinecraftBlockLabel(bare)), nearest: true };
@@ -408,7 +409,7 @@ function readBuildBody(
       const key = String(isFill ? op.fill : op.block);
       const blockId = key === 'air' ? 'air' : palette.get(key);
       if (!blockId) {
-        errors.push(`${at}: ${quote(key)} isn’t in the palette. Add it to “palette”, or use one of: ${Array.from(palette.keys()).slice(0, 10).join(', ')}.`);
+        errors.push(`${at}: ${quote(key)} isn’t in the palette. Add it to “palette”, or use one of: ${Array.from(palette.keys()).slice(0, 10).join(', ')}${palette.size > 10 ? ` and ${palette.size - 10} more` : ''}.`);
         return;
       }
       if (op.facing !== undefined && op.facing !== 'x' && op.facing !== 'z') errors.push(`${at}: “facing” must be "x" or "z".`);

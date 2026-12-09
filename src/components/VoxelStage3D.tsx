@@ -12,7 +12,8 @@ import { CameraBar, type CameraView } from './CameraBar';
 
 const FOCUS_IDLE_MS = 4000;
 
-export type ViewportViewMode = 'current-step' | 'ghost' | 'layer' | 'isolate' | 'completed';
+/** 'spotlight': every step shown, the current one lit and the rest muted (a pack's Megabuild). */
+export type ViewportViewMode = 'current-step' | 'ghost' | 'layer' | 'isolate' | 'completed' | 'spotlight';
 export type ViewportTool = 'orbit' | 'pan';
 
 export interface ViewportCameraHandle {
@@ -53,6 +54,10 @@ interface VoxelStage3DProps {
   compact?: boolean;
   /** Just the 3D view, no overlays (Import and AI previews). */
   bare?: boolean;
+  /** A click on a block picks its step instead of opening the block inspector (a pack's builds). */
+  onPickStep?: (stepId: number) => void;
+  /** Keep the camera where the visitor put it when the step changes (a pack's Megabuild). */
+  holdCamera?: boolean;
 }
 
 interface InspectedVoxel extends Voxel {
@@ -191,6 +196,8 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
   cameraHandleRef,
   compact = false,
   bare = false,
+  onPickStep,
+  holdCamera = false,
 }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
 
@@ -271,6 +278,8 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
   }, [isFocusMode, compact]);
 
   // Three.js persistent refs
+  const pickStepRef = useRef(onPickStep);
+  pickStepRef.current = onPickStep;
   const threeRef = useRef<{
     scene: THREE.Scene;
     camera: THREE.PerspectiveCamera;
@@ -644,6 +653,10 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
     const onPointerUp = (e: PointerEvent) => {
       if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
       const voxel = raycastVoxelAt(e.clientX, e.clientY);
+      if (voxel && pickStepRef.current) {
+        pickStepRef.current(voxel.stepId);
+        return;
+      }
       if (voxel) {
         const def = VANILLA_BLOCKS[voxel.blockId];
         selectionBox.position.set(voxel.x, voxel.y, voxel.z);
@@ -877,11 +890,14 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
   }, [project.id, project.footprintCenter, project.footprintRadius]);
 
   // Glide camera when step or project changes
+  const glidedFor = useRef<string | null>(null);
   useEffect(() => {
     const ctx = threeRef.current;
     if (!ctx) return;
+    if (holdCamera && glidedFor.current === project.id) return;
+    glidedFor.current = project.id;
     ctx.glideTo(currentStep.cameraPos, currentStep.cameraTarget);
-  }, [project.id, currentStep]);
+  }, [project.id, currentStep, holdCamera]);
 
   // Camera snap views (`1` Front, `2` Side, `3` Top, `reset`)
   const snapView = useCallback(
@@ -940,7 +956,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
     }
     meshLookup.clear();
 
-    type BucketMode = 'normal' | 'muted' | 'ghost' | 'amber-highlight';
+    type BucketMode = 'normal' | 'muted' | 'dim' | 'ghost' | 'amber-highlight';
     const buckets = new Map<string, { blockId: string; mode: BucketMode; list: Voxel[] }>();
     const amberOutlineVoxels: Voxel[] = [];
 
@@ -952,6 +968,12 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
       if (viewMode === 'completed') {
         include = true;
         bucketMode = 'normal';
+      } else if (viewMode === 'spotlight') {
+        include = true;
+        if (v.stepId === currentStep.id) {
+          bucketMode = 'normal';
+          outlineAmber = true;
+        } else bucketMode = 'dim';
       } else if (viewMode === 'isolate') {
         if (v.stepId === currentStep.id) {
           include = true;
@@ -1043,6 +1065,17 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
           transparent: true,
           opacity: def?.transparent ? 0.14 : 0.22,
           depthWrite: false,
+        });
+      } else if (mode === 'dim') {
+        // The other builds of a pack: there, but stepped back.
+        mat = new THREE.MeshStandardMaterial({
+          map: tex,
+          color: new THREE.Color('#6F7581'),
+          roughness: 0.9,
+          metalness: 0.0,
+          transparent: Boolean(def?.transparent),
+          opacity: def?.transparent ? 0.35 : 1,
+          depthWrite: !def?.transparent,
         });
       } else if (mode === 'muted') {
         mat = new THREE.MeshStandardMaterial({

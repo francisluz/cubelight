@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { entryNow, loadEntry, type EntryRecord, type EntrySdk, type EntryVisitor } from '../lib/entry';
-import type { ProjectProgressState, SerializedCustomProject } from '../types/project';
+import type { ProjectProgressState, SavedPack, SerializedCustomProject } from '../types/project';
 import type { CubelightStore } from './useCubelight';
 import { setOwnerMode } from '../lib/allowance';
 
@@ -14,6 +14,7 @@ import { setOwnerMode } from '../lib/allowance';
  * - progress     one record per build: { projectId, state, updatedAt }
  * - builds       one per manual of the visitor's own: { buildId, title, updatedAt, parts, part0 }
  * - build_parts  the rest of a large manual, 60,000 characters each: { buildId, i, data }
+ * - packs        one per pack (builds placed together): { packId, title, updatedAt, data } (data is the pack as JSON; it names builds, it doesn't hold them)
  *
  * A manual is JSON, gzipped and base64'd, because a record holds at most 64 KB.
  * Merging is newest-wins per build and per progress record.
@@ -34,6 +35,12 @@ interface BuildDoc {
   part0: string;
   deleted?: boolean;
 }
+interface PackDoc {
+  packId: string;
+  title: string;
+  updatedAt: number;
+  data: string;
+}
 interface PartDoc {
   buildId: string;
   i: number;
@@ -43,6 +50,7 @@ interface PartDoc {
 interface SyncMap {
   progress: Record<string, { id: string; at: number }>;
   builds: Record<string, { id: string; at: number; parts: string[] }>;
+  packs: Record<string, { id: string; at: number }>;
 }
 
 const PART = 60_000;
@@ -83,9 +91,9 @@ function mapKey(visitorId: string) {
 function loadMap(visitorId: string): SyncMap {
   try {
     const raw = JSON.parse(localStorage.getItem(mapKey(visitorId)) ?? '');
-    return { progress: raw.progress ?? {}, builds: raw.builds ?? {} };
+    return { progress: raw.progress ?? {}, builds: raw.builds ?? {}, packs: raw.packs ?? {} };
   } catch {
-    return { progress: {}, builds: {} };
+    return { progress: {}, builds: {}, packs: {} };
   }
 }
 function saveMap(visitorId: string, map: SyncMap) {
@@ -113,8 +121,9 @@ export function useEntrySync(store: CubelightStore) {
     const v = visitor;
     const map = mapRef.current;
     if (!sdk || !v?.signedIn || !map) return;
-    const { progressByProject, customProjects } = storeRef.current;
+    const { progressByProject, customProjects, packs: localPacks } = storeRef.current;
     const progress = sdk.data.collection<ProgressDoc>('progress');
+    const packs = sdk.data.collection<PackDoc>('packs');
     const builds = sdk.data.collection<BuildDoc>('builds');
     const parts = sdk.data.collection<PartDoc>('build_parts');
 
@@ -149,18 +158,34 @@ export function useEntrySync(store: CubelightStore) {
       await builds.remove(known.id).catch(() => undefined);
       delete map.builds[buildId];
     }
+    const livePacks = new Set(localPacks.map((p) => p.id));
+    for (const p of localPacks) {
+      const at = p.updatedAt ?? 0;
+      const known = map.packs[p.id];
+      if (known && known.at >= at) continue;
+      const doc: PackDoc = { packId: p.id, title: p.title, updatedAt: at, data: JSON.stringify(p) };
+      const rec = known ? await packs.set(known.id, doc) : await packs.add(doc);
+      map.packs[p.id] = { id: rec.id, at };
+    }
+    for (const [packId, known] of Object.entries(map.packs)) {
+      if (livePacks.has(packId)) continue;
+      await packs.remove(known.id).catch(() => undefined);
+      delete map.packs[packId];
+    }
     saveMap(v.id, map);
   }, [visitor]);
 
   // Read everything this visitor has on Entry and merge it in, newest wins.
   const pull = useCallback(async (sdk: EntrySdk, v: EntryVisitor) => {
     const map = loadMap(v.id);
-    const [progressRecs, buildRecs, partRecs] = await Promise.all([
+    const [progressRecs, buildRecs, partRecs, packRecs] = await Promise.all([
       listAll<ProgressDoc>(sdk, 'progress', v.id),
       listAll<BuildDoc>(sdk, 'builds', v.id),
       listAll<PartDoc>(sdk, 'build_parts', v.id),
+      // A copy of the app from before packs has no such collection: carry on without.
+      listAll<PackDoc>(sdk, 'packs', v.id).catch(() => [] as EntryRecord<PackDoc>[]),
     ]);
-    const { progressByProject, customProjects, activeProjectId } = storeRef.current;
+    const { progressByProject, customProjects, activeProjectId, packs } = storeRef.current;
     const nextProgress = { ...progressByProject };
     for (const r of progressRecs) {
       const local = nextProgress[r.data.projectId];
@@ -193,8 +218,24 @@ export function useEntrySync(store: CubelightStore) {
       }
       map.builds[r.data.buildId] = { id: r.id, at: remoteNewer ? r.data.updatedAt : -1, parts: partIdsBy.get(r.data.buildId) ?? [] };
     }
+    const nextPacks = [...packs];
+    for (const r of packRecs) {
+      const idx = nextPacks.findIndex((p) => p.id === r.data.packId);
+      const local = idx >= 0 ? nextPacks[idx] : null;
+      const remoteNewer = !local || (local.updatedAt ?? 0) < r.data.updatedAt;
+      if (remoteNewer) {
+        try {
+          const raw = JSON.parse(r.data.data) as SavedPack;
+          if (idx >= 0) nextPacks[idx] = raw;
+          else nextPacks.push(raw);
+        } catch {
+          continue;
+        }
+      }
+      map.packs[r.data.packId] = { id: r.id, at: remoteNewer ? r.data.updatedAt : -1 };
+    }
     mapRef.current = map;
-    storeRef.current.actions.replaceAll({ activeProjectId, progressByProject: nextProgress, customProjects: nextBuilds });
+    storeRef.current.actions.replaceAll({ activeProjectId, progressByProject: nextProgress, customProjects: nextBuilds, packs: nextPacks });
   }, []);
 
   // Start: find out whether we're on Entry and who the visitor is.
@@ -246,7 +287,7 @@ export function useEntrySync(store: CubelightStore) {
       busy.current = (busy.current ?? Promise.resolve()).then(run, run);
     }, 1200);
     return () => window.clearTimeout(t);
-  }, [store.progressByProject, store.customProjects, visitor, push, pulledAt]);
+  }, [store.progressByProject, store.customProjects, store.packs, visitor, push, pulledAt]);
 
   /** Must run straight from a click: the SDK may open a window. */
   const signIn = useCallback(() => {

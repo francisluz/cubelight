@@ -347,24 +347,3 @@ export function hydrateCustomProject(raw: SerializedCustomProject, indexNumber: 
   };
 }
 
-export function exportProjectToJson(project: BuildProject, voxels: Voxel[]): SerializedCustomProject {
-  return {
-    id: project.id,
-    title: project.title,
-    tagline: project.tagline,
-    difficulty: project.difficulty,
-    estimatedTime: project.estimatedTime,
-    steps: project.steps.map((s) => ({
-      id: s.id,
-      phase: s.phase,
-      stageNumber: s.stageNumber,
-      shortLabel: s.shortLabel,
-      title: s.title,
-      subtitle: s.subtitle,
-      kidJob: s.kidJob,
-      symmetryTip: s.symmetryTip,
-      instructions: s.instructions,
-    })),
-    voxels,
-  };
-}

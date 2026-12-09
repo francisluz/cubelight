@@ -217,6 +217,10 @@ test('blocks outside the 3D set read with a note', () => {
   const back = hydrateCustomProject(r.build, 9);
   const out = stringifyCubelight(buildFileFrom(back, back.buildVoxels()));
   assert.match(out, /"sandstone_stairs": "minecraft:sandstone_stairs"/);
+  // Read again: the same note, though the block is now registered.
+  const again = readCubelightText(out);
+  assert.ok(again.ok);
+  if (again.ok) assert.match(again.warnings.join(), /Sandstone Stairs \(like /);
 });
 test('unknown keys are a note, not an error', () => {
   const f = JSON.parse(JSON.stringify(tiny));

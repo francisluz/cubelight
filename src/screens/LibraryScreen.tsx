@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { MoreHorizontal, Moon, Plus, Search, Sparkles, Sun, Upload } from 'lucide-react';
+import { ChevronLeft, Layers, MoreHorizontal, Moon, Plus, Search, Sparkles, Sun, Upload } from 'lucide-react';
 import { openKeyDialog } from '../lib/ownKey';
 import { LANDING_URL } from '../lib/links';
 import { TopBar } from '../components/shell/TopBar';
@@ -9,9 +9,11 @@ import { StepSegmentsBar } from '../components/StepSegmentsBar';
 import { Button, DifficultyPill, Eyebrow } from '../components/ui';
 import { originOf, type CubelightStore } from '../state/useCubelight';
 import type { Route } from '../state/router';
-import type { BuildProject, ProjectProgressState } from '../types/project';
+import type { BuildProject, ProjectProgressState, SavedPack } from '../types/project';
+import { megabuildProject, packEntries, packMembers } from '../format/appFiles';
+import { bounds } from '../format/cubelight';
 
-type Shelf = 'all' | 'progress' | 'mine' | 'imported' | 'finished';
+type Shelf = 'all' | 'progress' | 'mine' | 'imported' | 'packs' | 'finished';
 type Sort = 'easiest' | 'recent' | 'name';
 
 const DIFFICULTY_RANK = { Starter: 0, Intermediate: 1, Masterpiece: 2 } as const;
@@ -35,6 +37,9 @@ interface LibraryScreenProps {
   onToggleTheme: () => void;
   onDropFile: (file: File) => void;
   onExport: (projectId: string) => void;
+  /** A new pack, holding this build if one is given. */
+  onNewPack: (projectId?: string) => void;
+  onAddToPack: (packId: string, projectId: string) => void;
   account?: React.ReactNode;
   phone: boolean;
 }
@@ -46,10 +51,12 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
   onToggleTheme,
   onDropFile,
   onExport,
+  onNewPack,
+  onAddToPack,
   account,
   phone,
 }) => {
-  const { allProjects, getProgress, rawById, actions } = store;
+  const { allProjects, getProgress, rawById, actions, packs } = store;
   const [shelf, setShelf] = useState<Shelf>('all');
   const [difficulty, setDifficulty] = useState<keyof typeof DIFFICULTY_RANK | null>(null);
   const [query, setQuery] = useState('');
@@ -70,9 +77,10 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
       progress: rows.filter((r) => r.inProgress).length,
       mine: rows.filter((r) => r.origin === 'editor' || r.origin === 'ai').length,
       imported: rows.filter((r) => r.origin === 'import').length,
+      packs: packs.length,
       finished: rows.filter((r) => r.finished).length,
     }),
-    [rows]
+    [rows, packs.length]
   );
 
   const continueRow = useMemo(() => {
@@ -92,6 +100,7 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
       if (shelf === 'progress' && !r.inProgress) return false;
       if (shelf === 'mine' && !(r.origin === 'editor' || r.origin === 'ai')) return false;
       if (shelf === 'imported' && r.origin !== 'import') return false;
+      if (shelf === 'packs') return false;
       if (shelf === 'finished' && !r.finished) return false;
       if (difficulty && r.project.difficulty !== difficulty) return false;
       if (q && !`${r.project.title} ${r.project.tagline}`.toLowerCase().includes(q)) return false;
@@ -113,6 +122,7 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
     ['progress', 'In progress'],
     ['mine', 'My manuals'],
     ['imported', 'Imported'],
+    ['packs', 'Packs'],
     ['finished', 'Finished'],
   ];
 
@@ -257,9 +267,40 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
             />
           )}
 
+          {(shelf === 'packs' || (shelf === 'all' && !query && !difficulty && packs.length > 0)) && (
+            <section aria-label="Packs" className={shelf === 'all' ? 'mt-9' : ''}>
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h2 className="m-0 font-display text-[22px] font-bold tracking-[-0.02em]">Packs</h2>
+                  <p className="m-0 mt-1 text-[14px] text-muted">Builds placed together into one Megabuild. Each keeps its own steps.</p>
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" className="h-9" onClick={() => go({ name: 'import' })}>
+                    <Upload className="h-4 w-4" /> Import a pack
+                  </Button>
+                  <Button size="sm" className="h-9" onClick={() => onNewPack()}>
+                    <Plus className="h-4 w-4" /> New pack
+                  </Button>
+                </div>
+              </div>
+              <div className="flex flex-col gap-4">
+                {packs.map((pk) => (
+                  <PackCard key={pk.id} pack={pk} store={store} phone={phone} go={go} />
+                ))}
+                {packs.length === 0 && (
+                  <p className="m-0 rounded-[14px] border border-dashed border-[#3F3F46] p-6 text-[14px] leading-[1.55] text-muted">
+                    No packs yet. Make one with New pack, choose Add to pack on any build, or import a pack file an AI assistant wrote.
+                  </p>
+                )}
+              </div>
+            </section>
+          )}
+
+          {shelf !== 'packs' && (
+          <>
           <div className="mb-4 mt-9 flex items-end justify-between gap-4">
             <h2 className="m-0 font-display text-[22px] font-bold tracking-[-0.02em]">
-              {shelves.find(([id]) => id === shelf)?.[1]}
+              {shelf === 'all' && packs.length > 0 ? 'Builds' : shelves.find(([id]) => id === shelf)?.[1]}
             </h2>
             <label className="flex items-center gap-2 text-[14px] text-muted">
               <span>Sorted by:</span>
@@ -288,6 +329,8 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
                 onOpen={() => go({ name: 'build', projectId: r.project.id })}
                 onEdit={() => go({ name: 'edit', projectId: r.project.id })}
                 onExport={() => onExport(r.project.id)}
+                packs={packs}
+                onAddToPack={(packId) => (packId ? onAddToPack(packId, r.project.id) : onNewPack(r.project.id))}
                 onReset={() => actions.resetProgress(r.project.id)}
                 onDelete={() => {
                   if (window.confirm(`Delete “${r.project.title}”? This can't be undone.`)) actions.deleteCustomProject(r.project.id);
@@ -302,6 +345,8 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
                 ? 'Nothing here yet. Make one with New manual: describe it, import a schematic or paint it yourself.'
                 : 'No builds match.'}
             </p>
+          )}
+          </>
           )}
           {phone && (
             <div className="mt-10 flex flex-col gap-2">
@@ -376,10 +421,17 @@ const BuildCard: React.FC<{
   onOpen: () => void;
   onEdit: () => void;
   onExport: () => void;
+  packs: SavedPack[];
+  /** A pack's id, or null for a new pack. */
+  onAddToPack: (packId: string | null) => void;
   onReset: () => void;
   onDelete: () => void;
-}> = ({ project, done, custom, editable, ai, onAi, onOpen, onEdit, onExport, onReset, onDelete }) => {
+}> = ({ project, done, custom, editable, ai, onAi, onOpen, onEdit, onExport, packs, onAddToPack, onReset, onDelete }) => {
   const [menu, setMenu] = useState(false);
+  const [packMenu, setPackMenu] = useState(false);
+  useEffect(() => {
+    if (!menu) setPackMenu(false);
+  }, [menu]);
   const menuRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!menu) return;
@@ -423,15 +475,42 @@ const BuildCard: React.FC<{
           <MoreHorizontal className="h-4 w-4" />
         </button>
         {menu && (
-          <div role="menu" className="absolute right-0 top-9 z-20 w-44 overflow-hidden rounded-[10px] border border-line bg-raised py-1 text-[14px] shadow-xl">
+          <div role="menu" className="absolute right-0 top-9 z-20 w-52 overflow-hidden rounded-[10px] border border-line bg-raised py-1 text-[14px] shadow-xl">
+            {packMenu ? (
+              <>
+                <MenuItem onClick={() => setPackMenu(false)}>
+                  <span className="flex items-center gap-1.5 text-muted">
+                    <ChevronLeft className="h-4 w-4" /> Add to pack
+                  </span>
+                </MenuItem>
+                {packs.map((pk) => (
+                  <MenuItem key={pk.id} onClick={() => onAddToPack(pk.id)}>
+                    <span className="block truncate">{pk.title}</span>
+                  </MenuItem>
+                ))}
+                <MenuItem onClick={() => onAddToPack(null)}>
+                  <span className="flex items-center gap-1.5 text-now-light">
+                    <Plus className="h-4 w-4" /> New pack
+                  </span>
+                </MenuItem>
+              </>
+            ) : (
+            <>
             {ai && <MenuItem onClick={onAi}>Change with AI</MenuItem>}
             {editable && <MenuItem onClick={onEdit}>Edit by hand</MenuItem>}
             <MenuItem onClick={onExport}>Export file</MenuItem>
+            <MenuItem onClick={() => setPackMenu(true)}>
+              <span className="flex items-center gap-1.5">
+                <Layers className="h-4 w-4" /> Add to pack…
+              </span>
+            </MenuItem>
             {done > 0 && <MenuItem onClick={onReset}>Start over</MenuItem>}
             {custom && (
               <MenuItem onClick={onDelete} danger>
                 Delete
               </MenuItem>
+            )}
+            </>
             )}
           </div>
         )}
@@ -473,8 +552,70 @@ const DropCard: React.FC<{ onOpen: () => void; onDropFile: (f: File) => void }> 
       }`}
     >
       <Upload className="h-6 w-6 text-now" />
-      <span className="font-display text-[18px] font-bold leading-[1.2]">Turn any schematic into a manual</span>
-      <span className="text-[14px] text-muted">Drop a .litematic, .schem, .nbt or .schematic file</span>
+      <span className="font-display text-[18px] font-bold leading-[1.2]">Drop a file</span>
+      <span className="text-[14px] text-muted">A Cubelight file from an AI assistant, or a .litematic, .schem, .nbt or .schematic</span>
     </button>
+  );
+};
+
+/** A pack in the library: the Megabuild, its builds and how far along they are. */
+const PackCard: React.FC<{ pack: SavedPack; store: CubelightStore; phone: boolean; go: (r: Route) => void }> = ({ pack, store, phone, go }) => {
+  const entries = useMemo(() => packEntries(pack, store.getProject), [pack, store.getProject]);
+  const sig = pack.items.map((i) => `${i.projectId}@${i.at.join(',')}/${i.turn}`).join(';');
+  const mega = useMemo(() => megabuildProject(`${pack.id}-${sig}`, pack.title, packMembers(entries)), [pack.id, pack.title, sig, entries]);
+  const progress = entries.map(({ project }) => {
+    const p = store.getProgress(project.id);
+    return { project, done: project.steps.filter((s) => p.completedSteps.includes(s.id)).length, total: project.steps.length };
+  });
+  const done = progress.reduce((a, p) => a + p.done, 0);
+  const total = progress.reduce((a, p) => a + p.total, 0);
+  const next = progress.find((p) => p.done < p.total);
+  const voxels = useMemo(() => mega.buildVoxels(), [mega]);
+  const b = bounds(voxels);
+  const openPack = () => go({ name: 'pack', packId: pack.id });
+  return (
+    <article
+      onClick={(e) => !(e.target as HTMLElement).closest('button, a') && openPack()}
+      className="cl-press-card grid cursor-pointer overflow-hidden rounded-[14px] border border-line bg-panel transition-colors hover:border-[#3F3F46] md:grid-cols-[minmax(0,560px)_minmax(0,1fr)]"
+    >
+      {entries.length > 0 ? (
+        <IsoThumb project={mega} width={phone ? 360 : 560} height={phone ? 200 : 300} className="h-[200px] border-b border-line md:h-[300px] md:border-b-0 md:border-r" />
+      ) : (
+        <div className="grid h-[200px] place-items-center border-b border-line text-[14px] text-faint md:h-[300px] md:border-b-0 md:border-r">No builds yet</div>
+      )}
+      <div className="flex flex-col justify-center gap-3 p-5 md:p-7">
+        <Eyebrow tone="now">
+          Pack · {entries.length} build{entries.length === 1 ? '' : 's'}
+        </Eyebrow>
+        <h3 className="m-0 font-display text-[26px] font-bold leading-[1.05] tracking-[-0.03em] md:text-[30px]">{pack.title}</h3>
+        {pack.tagline && <p className="m-0 text-[14px] text-muted">{pack.tagline}</p>}
+        {entries.length > 0 && (
+          <p className="m-0 font-mono text-[12px] text-faint">
+            Megabuild {b.x2 - b.x1 + 1} × {b.z2 - b.z1 + 1} × {b.y2 - b.y1 + 1} · {voxels.length.toLocaleString()} blocks · {done} of {total} steps done
+          </p>
+        )}
+        <div className="flex flex-wrap gap-1.5">
+          {progress.slice(0, 8).map(({ project, done: d, total: t }) => (
+            <span key={project.id} className="inline-flex items-center gap-1.5 rounded-[8px] border border-line bg-bedrock px-2 py-1 text-[12px]">
+              <span className="max-w-[180px] truncate">{project.shortTitle}</span>
+              <span className={`font-mono text-[11px] ${d === t && t > 0 ? 'text-placed' : 'text-faint'}`}>
+                {d} / {t}
+              </span>
+            </span>
+          ))}
+          {progress.length > 8 && <span className="px-1 py-1 text-[12px] text-faint">and {progress.length - 8} more</span>}
+        </div>
+        <div className="mt-1 flex flex-wrap gap-2.5">
+          <Button variant="primary" onClick={openPack}>
+            Open pack
+          </Button>
+          {next && (
+            <Button onClick={() => go({ name: 'build', projectId: next.project.id, packId: pack.id })}>
+              Next: {next.project.shortTitle}, step {next.done + 1}
+            </Button>
+          )}
+        </div>
+      </div>
+    </article>
   );
 };

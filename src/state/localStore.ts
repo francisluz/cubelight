@@ -1,9 +1,10 @@
-import type { ProjectProgressState, SerializedCustomProject } from '../types/project';
+import type { ProjectProgressState, SavedPack, SerializedCustomProject } from '../types/project';
 
 export interface SavedState {
   activeProjectId: string;
   progressByProject: Record<string, ProjectProgressState>;
   customProjects: SerializedCustomProject[];
+  packs: SavedPack[];
 }
 
 const KEY = 'cubelight-state-v1';
@@ -11,7 +12,7 @@ const KEY = 'cubelight-state-v1';
 const LEGACY_KEYS = ['blockmanual-system-v2'];
 
 export function loadLocalState(): SavedState {
-  const empty: SavedState = { activeProjectId: '', progressByProject: {}, customProjects: [] };
+  const empty: SavedState = { activeProjectId: '', progressByProject: {}, customProjects: [], packs: [] };
   try {
     const raw = localStorage.getItem(KEY) ?? LEGACY_KEYS.map((k) => localStorage.getItem(k)).find(Boolean) ?? null;
     if (!raw) return empty;
@@ -21,6 +22,7 @@ export function loadLocalState(): SavedState {
       progressByProject:
         parsed.progressByProject && typeof parsed.progressByProject === 'object' ? parsed.progressByProject : {},
       customProjects: Array.isArray(parsed.customProjects) ? parsed.customProjects : [],
+      packs: Array.isArray(parsed.packs) ? parsed.packs : [],
     };
   } catch {
     return empty;

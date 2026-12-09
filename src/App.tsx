@@ -3,7 +3,9 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { LoadingScreen } from './components/brand/LoadingScreen';
 import { TopBar } from './components/shell/TopBar';
 import { Segmented } from './components/ui';
-import { exportProjectToJson } from './data/projects';
+import { hydrateCustomProject } from './data/projects';
+import { buildFileText, downloadText, newItemKey, newPackId, packEntries, packMembers } from './format/appFiles';
+import { nextSpot } from './format/cubelight';
 import { LibraryScreen } from './screens/LibraryScreen';
 import { BuildScreen, useBuildContext } from './screens/BuildScreen';
 import { useRoute, useViewport, type Route } from './state/router';
@@ -12,7 +14,7 @@ import { useEntrySync, type EntrySyncState } from './state/entrySync';
 import { AccountButton } from './components/shell/AccountButton';
 import { AiKeyDialog } from './components/AiKey';
 import { OPEN_KEY_DIALOG_EVENT } from './lib/ownKey';
-import type { BuildProject, SerializedCustomProject } from './types/project';
+import type { BuildProject, SavedPack, SerializedCustomProject } from './types/project';
 import type { AiProject } from './lib/describe';
 
 const MaterialsScreen = lazy(() => import('./screens/MaterialsScreen').then((m) => ({ default: m.MaterialsScreen })));
@@ -21,6 +23,7 @@ const ImportScreen = lazy(() => import('./screens/ImportScreen').then((m) => ({ 
 const NewProjectScreen = lazy(() => import('./screens/NewProjectScreen').then((m) => ({ default: m.NewProjectScreen })));
 const AiResultScreen = lazy(() => import('./screens/AiResultScreen').then((m) => ({ default: m.AiResultScreen })));
 const EditorScreen = lazy(() => import('./screens/EditorScreen').then((m) => ({ default: m.EditorScreen })));
+const PackScreen = lazy(() => import('./screens/PackScreen').then((m) => ({ default: m.PackScreen })));
 
 type Theme = 'dark' | 'light';
 const THEME_KEY = 'cubelight-theme';
@@ -45,18 +48,6 @@ function useTheme(): [Theme, () => void] {
   return [theme, () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))];
 }
 
-export function downloadJson(name: string, data: unknown) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-}
-
 export default function App() {
   const store = useCubelight();
   const sync = useEntrySync(store);
@@ -77,12 +68,30 @@ export default function App() {
       if (!p) return;
       const progress = store.getProgress(id);
       const voxels = p.buildVoxels(p.supportsRoseCustomizer ? { roseOverrides: progress.roseOverrides } : undefined);
-      downloadJson(`${p.id}.cubelight.json`, exportProjectToJson(p, voxels));
+      const f = buildFileText(p, voxels, store.rawById.get(id));
+      downloadText(f.name, f.text);
     },
     [store]
   );
 
+  /** A new pack, with this build in it if one is given. */
+  const newPack = useCallback(
+    (projectId?: string) => {
+      const id = newPackId();
+      const first = projectId ? store.getProject(projectId) : undefined;
+      store.actions.savePack({
+        id,
+        title: first ? `${first.shortTitle} and friends` : 'New pack',
+        tagline: '',
+        items: first ? [{ key: newItemKey(), projectId: first.id, at: [0, 0, 0], turn: 0 }] : [],
+      });
+      go({ name: 'pack', packId: id });
+    },
+    [store, go]
+  );
+
   const projectId = 'projectId' in route ? route.projectId : undefined;
+  const pack = route.name === 'pack' ? store.getPack(route.packId) : undefined;
   const project = projectId ? store.getProject(projectId) : undefined;
   const isProjectRoute = route.name === 'build' || route.name === 'materials' || route.name === 'layers';
   const isAiRoute = route.name === 'ai';
@@ -93,10 +102,11 @@ export default function App() {
     if (project && isProjectRoute) openProject(project.id);
   }, [project?.id, isProjectRoute, openProject]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // A link to a build that no longer exists goes back to the library.
+  // A link to a build or pack that no longer exists goes back to the library.
   useEffect(() => {
     if ((isProjectRoute || isAiRoute) && !project) go({ name: 'library' }, { replace: true });
-  }, [isProjectRoute, isAiRoute, project, go]);
+    if (route.name === 'pack' && !pack) go({ name: 'library' }, { replace: true });
+  }, [isProjectRoute, isAiRoute, project, route.name, pack, go]);
 
   const saveAndOpen = useCallback(
     (raw: SerializedCustomProject) => {
@@ -114,6 +124,7 @@ export default function App() {
         store={store}
         project={project}
         route={route.name as 'build' | 'materials' | 'layers'}
+        pack={'packId' in route && route.packId ? store.getPack(route.packId) : undefined}
         go={go}
         theme={theme}
         viewport={viewport}
@@ -121,6 +132,8 @@ export default function App() {
         onExport={() => exportProject(project.id)}
       />
     );
+  } else if (route.name === 'pack' && pack) {
+    screen = <PackScreen key={pack.id} store={store} pack={pack} go={go} phone={viewport === 'phone'} />;
   } else if (route.name === 'new') {
     screen = (
       <NewProjectScreen
@@ -151,6 +164,11 @@ export default function App() {
         initialFile={pendingFile}
         onConsumedFile={() => setPendingFile(null)}
         onCreate={(raw) => saveAndOpen({ ...raw, origin: 'import' })}
+        onCreatePack={(builds, newPack) => {
+          for (const b of builds) store.actions.saveCustomProject(b);
+          store.actions.savePack(newPack);
+          go({ name: 'pack', packId: newPack.id });
+        }}
         phone={viewport === 'phone'}
       />
     );
@@ -163,7 +181,10 @@ export default function App() {
         go={go}
         savedNote={sync.visitor?.signedIn ? 'Saved to your account' : 'Saved on this device'}
         onSave={(p) => store.actions.saveCustomProject({ ...p, origin: p.origin ?? 'editor' })}
-        onExport={(p) => downloadJson(`${p.id}.cubelight.json`, p)}
+        onExport={(p) => {
+          const f = buildFileText(hydrateCustomProject(p, 0), undefined, p);
+          downloadText(f.name, f.text);
+        }}
       />
     );
   } else {
@@ -174,6 +195,15 @@ export default function App() {
         theme={theme}
         onToggleTheme={toggleTheme}
         onExport={exportProject}
+        onNewPack={newPack}
+        onAddToPack={(packId, projectId) => {
+          const pk = store.getPack(packId);
+          const proj = store.getProject(projectId);
+          if (!pk || !proj) return;
+          const at = nextSpot(packMembers(packEntries(pk, store.getProject)), proj.buildVoxels());
+          store.actions.updatePack(packId, (p) => ({ ...p, items: [...p.items, { key: newItemKey(), projectId, at, turn: 0 }] }));
+          go({ name: 'pack', packId });
+        }}
         phone={viewport === 'phone'}
         account={<AccountButton sync={sync} compact={viewport === 'phone'} />}
         onDropFile={(f) => {
@@ -197,21 +227,31 @@ const ProjectScreens: React.FC<{
   store: CubelightStore;
   project: BuildProject;
   route: 'build' | 'materials' | 'layers';
+  /** Opened from this pack: the way back leads there. */
+  pack?: SavedPack;
   go: (r: Route) => void;
   theme: Theme;
   viewport: 'phone' | 'tablet' | 'desktop';
   sync: EntrySyncState;
   onExport: () => void;
-}> = ({ store, project, route, go, theme, viewport, sync, onExport }) => {
+}> = ({ store, project, route, pack, go, theme, viewport, sync, onExport }) => {
   const ctx = useBuildContext(store, project);
   const origin = originOf(project, store.rawById.get(project.id));
   const crumbs = useMemo(
-    () => [
-      { label: origin === 'editor' || origin === 'ai' ? 'My manuals' : 'Library', onClick: () => go({ name: 'library' }) },
-      { label: project.title },
-    ],
-    [origin, project.title, go]
+    () =>
+      pack
+        ? [
+            { label: 'Library', onClick: () => go({ name: 'library' }) },
+            { label: pack.title, onClick: () => go({ name: 'pack', packId: pack.id }) },
+            { label: project.title },
+          ]
+        : [
+            { label: origin === 'editor' || origin === 'ai' ? 'My manuals' : 'Library', onClick: () => go({ name: 'library' }) },
+            { label: project.title },
+          ],
+    [origin, project.title, pack, go]
   );
+  const back = () => (pack ? go({ name: 'pack', packId: pack.id }) : go({ name: 'library' }));
   const topBar = (right: React.ReactNode) => (
     <TopBar
       onHome={() => go({ name: 'library' })}
@@ -221,7 +261,7 @@ const ProjectScreens: React.FC<{
           className=""
           label="Views of this build"
           value={route}
-          onChange={(v) => go({ name: v, projectId: project.id })}
+          onChange={(v) => go({ name: v, projectId: project.id, packId: pack?.id })}
           options={[
             ['build', 'Build'],
             ['materials', 'Materials'],
@@ -240,7 +280,7 @@ const ProjectScreens: React.FC<{
         ctx={ctx}
         theme={theme}
         layout={viewport}
-        onBack={() => go({ name: 'library' })}
+        onBack={back}
         onExport={onExport}
         topBar={topBar}
         phoneLinkNote={

@@ -4,7 +4,9 @@ import type {
   BuildProject,
   ManualOrigin,
   ProjectProgressState,
+  PackItem,
   RoseOverrides,
+  SavedPack,
   SerializedCustomProject,
 } from '../types/project';
 import { loadLocalState, saveLocalState, type SavedState } from './localStore';
@@ -46,6 +48,7 @@ export function useCubelight() {
   const [activeProjectId, setActiveProjectId] = useState<string>(initial.activeProjectId || BUILTIN_PROJECTS[0].id);
   const [progressByProject, setProgressByProject] = useState<Record<string, ProjectProgressState>>(initial.progressByProject);
   const [customProjects, setCustomProjects] = useState<SerializedCustomProject[]>(initial.customProjects);
+  const [packs, setPacks] = useState<SavedPack[]>(initial.packs);
 
   const firstSave = useRef(true);
   useEffect(() => {
@@ -53,8 +56,8 @@ export function useCubelight() {
       firstSave.current = false;
       return;
     }
-    saveLocalState({ activeProjectId, progressByProject, customProjects });
-  }, [activeProjectId, progressByProject, customProjects]);
+    saveLocalState({ activeProjectId, progressByProject, customProjects, packs });
+  }, [activeProjectId, progressByProject, customProjects, packs]);
 
   const allProjects = useMemo<BuildProject[]>(() => {
     const hydrated = customProjects.map((raw, idx) => hydrateCustomProject(raw, BUILTIN_PROJECTS.length + idx + 1));
@@ -68,6 +71,7 @@ export function useCubelight() {
   const rawById = useMemo(() => new Map(customProjects.map((p) => [p.id, p])), [customProjects]);
 
   const getProject = useCallback((id: string | undefined) => allProjects.find((p) => p.id === id), [allProjects]);
+  const getPack = useCallback((id: string | undefined) => packs.find((p) => p.id === id), [packs]);
 
   const getProgress = useCallback(
     (id: string): ProjectProgressState => {
@@ -148,6 +152,12 @@ export function useCubelight() {
       },
       deleteCustomProject(id: string) {
         setCustomProjects((prev) => prev.filter((p) => p.id !== id));
+        // Packs drop the build too.
+        setPacks((prev) =>
+          prev.some((pk) => pk.items.some((it) => it.projectId === id))
+            ? prev.map((pk) => (pk.items.some((it) => it.projectId === id) ? { ...pk, items: pk.items.filter((it) => it.projectId !== id), updatedAt: Date.now() } : pk))
+            : prev
+        );
         setProgressByProject((prev) => {
           const next = { ...prev };
           delete next[id];
@@ -155,11 +165,27 @@ export function useCubelight() {
         });
         setActiveProjectId((cur) => (cur === id ? BUILTIN_PROJECTS[0].id : cur));
       },
+      savePack(pack: SavedPack) {
+        const stamped = { ...pack, updatedAt: Date.now() };
+        setPacks((prev) => (prev.some((p) => p.id === pack.id) ? prev.map((p) => (p.id === pack.id ? stamped : p)) : [...prev, stamped]));
+      },
+      updatePack(id: string, change: (p: SavedPack) => SavedPack) {
+        setPacks((prev) => prev.map((p) => (p.id === id ? { ...change(p), updatedAt: Date.now() } : p)));
+      },
+      updatePackItem(id: string, key: string, change: Partial<Omit<PackItem, 'key'>>) {
+        setPacks((prev) =>
+          prev.map((p) => (p.id === id ? { ...p, items: p.items.map((it) => (it.key === key ? { ...it, ...change } : it)), updatedAt: Date.now() } : p))
+        );
+      },
+      deletePack(id: string) {
+        setPacks((prev) => prev.filter((p) => p.id !== id));
+      },
       /** Replace everything (used by the Entry sync after sign-in). */
       replaceAll(next: SavedState) {
         setActiveProjectId(next.activeProjectId || BUILTIN_PROJECTS[0].id);
         setProgressByProject(next.progressByProject);
         setCustomProjects(next.customProjects);
+        setPacks(next.packs);
       },
     }),
     [updateProgress]
@@ -169,9 +195,11 @@ export function useCubelight() {
     activeProjectId,
     progressByProject,
     customProjects,
+    packs,
     allProjects,
     rawById,
     getProject,
+    getPack,
     getProgress,
     actions,
   };

@@ -1,17 +1,22 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, Check, Upload, X } from 'lucide-react';
+import { AlertCircle, Check, Sparkles, Upload, X } from 'lucide-react';
 import { TopBar } from '../components/shell/TopBar';
 import { LoadingScreen } from '../components/brand/LoadingScreen';
 import { VoxelStage3D } from '../components/VoxelStage3D';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { Button, Eyebrow } from '../components/ui';
-import { hydrateCustomProject } from '../data/projects';
+import { BUILTIN_PROJECTS, hydrateCustomProject } from '../data/projects';
 import { SAMPLE_SCHEMATICS, sampleBuffer } from '../data/sampleSchematics';
 import { writeManual, type ManualStyle } from '../lib/ai';
 import { AllowanceError, withAllowance } from '../lib/allowance';
 import { AllowanceNote, OutOfAllowance } from '../components/AiKey';
 import type { Route } from '../state/router';
-import type { SerializedCustomProject } from '../types/project';
+import type { SavedPack, SerializedCustomProject } from '../types/project';
+import { readCubelightText, type ReadResult } from '../format/cubelight';
+import { ASSISTANT_PROMPT } from '../format/appFiles';
+import { CopyButton, FileErrors, FileReview } from './FileReview';
+
+const LIBRARY = new Map(BUILTIN_PROJECTS.map((p) => [p.id, p]));
 import { fallbackManual, stepNameFromDigest } from '../utils/importManual';
 import {
   buildProjectFromAiManual,
@@ -33,12 +38,14 @@ interface ImportScreenProps {
   initialFile: File | null;
   onConsumedFile: () => void;
   onCreate: (raw: SerializedCustomProject) => void;
+  /** A pack file: its own builds, and the pack that places them. */
+  onCreatePack: (builds: SerializedCustomProject[], pack: SavedPack) => void;
   phone: boolean;
   /** Shown above the file picker, e.g. the New manual choices. */
   header?: React.ReactNode;
 }
 
-export const ImportScreen: React.FC<ImportScreenProps> = ({ go, initialFile, onConsumedFile, onCreate, phone, header }) => {
+export const ImportScreen: React.FC<ImportScreenProps> = ({ go, initialFile, onConsumedFile, onCreate, onCreatePack, phone, header }) => {
   const [stage, setStage] = useState<Stage>('file');
   const [parsed, setParsed] = useState<ParsedSchematic | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -51,6 +58,19 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({ go, initialFile, onC
   const [aiError, setAiError] = useState<string | null>(null);
   const [outOfAllowance, setOutOfAllowance] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  // Cubelight files (from Cubelight or an AI assistant): read, then review.
+  const [fileRead, setFileRead] = useState<{ read: Extract<ReadResult, { ok: true }>; source: string } | null>(null);
+  const [fileErrors, setFileErrors] = useState<string[] | null>(null);
+  const [paste, setPaste] = useState('');
+
+  const readText = (text: string, source: string) => {
+    setError(null);
+    const r = readCubelightText(text, { library: LIBRARY });
+    if (r.ok) {
+      setFileErrors(null);
+      setFileRead({ read: r, source });
+    } else setFileErrors(r.errors);
+  };
 
   const readBuffer = async (buf: ArrayBuffer, fileName: string) => {
     setError(null);
@@ -69,21 +89,17 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({ go, initialFile, onC
   };
 
   const readFile = async (file: File) => {
-    if (/\.json$/i.test(file.name)) {
-      // A manual someone exported from Cubelight.
-      try {
-        const raw = JSON.parse(await file.text()) as SerializedCustomProject;
-        if (!Array.isArray(raw.steps) || !Array.isArray(raw.voxels) || raw.steps.length === 0) throw new Error();
-        onCreate({ ...raw, id: `shared-${Date.now()}`, origin: 'import', sourceFile: file.name });
-      } catch {
-        setError("This .json file isn't a Cubelight manual.");
-      }
+    if (/\.(json|txt)$/i.test(file.name)) {
+      // A Cubelight file: exported from Cubelight or written by an assistant.
+      setPaste('');
+      readText(await file.text(), file.name);
       return;
     }
     if (!/\.(litematic|schem|schematic|nbt)$/i.test(file.name)) {
-      setError('Cubelight reads .litematic, .schem, .nbt and .schematic files, and manuals exported from Cubelight (.json).');
+      setError('Cubelight reads Cubelight files (.cubelight.json) and .litematic, .schem, .nbt and .schematic files.');
       return;
     }
+    setFileErrors(null);
     await readBuffer(await file.arrayBuffer(), file.name);
   };
 
@@ -152,6 +168,23 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({ go, initialFile, onC
     }
   };
 
+  // Cmd/Ctrl+V anywhere on the file stage reads what was copied from an assistant.
+  useEffect(() => {
+    if (stage !== 'file' || fileRead) return;
+    const onPaste = (e: ClipboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT')) return;
+      const text = e.clipboardData?.getData('text') ?? '';
+      if (!/[{[]/.test(text)) return;
+      e.preventDefault();
+      setPaste(text);
+      readText(text, 'Pasted text');
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, fileRead]);
+
   // Escape leaves the import.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -160,6 +193,21 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({ go, initialFile, onC
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [go]);
+
+  if (fileRead) {
+    return (
+      <FileReview
+        read={fileRead.read}
+        source={fileRead.source}
+        library={LIBRARY}
+        phone={phone}
+        onBack={() => setFileRead(null)}
+        onClose={() => go({ name: 'library' })}
+        onAddBuild={onCreate}
+        onAddPack={onCreatePack}
+      />
+    );
+  }
 
   const stages: [Stage, string][] = [
     ['file', 'File'],
@@ -203,12 +251,66 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({ go, initialFile, onC
         <main className="cl-scroll flex-1 overflow-y-auto px-4 py-8 md:px-14">
           {header}
           <div className="mx-auto max-w-[880px]">
-            <h1 className="m-0 font-display text-[34px] font-bold tracking-[-0.03em] md:text-[40px]">Import a schematic</h1>
-            <p className="m-0 mt-2 max-w-[620px] text-[16px] leading-[1.55] text-muted">
-              Drop a file from any schematic site. Cubelight reads it in your browser, splits it into steps you choose, and can write
-              the instructions for you.
+            <h1 className="m-0 font-display text-[34px] font-bold tracking-[-0.03em] md:text-[40px]">Import a file</h1>
+            <p className="m-0 mt-2 max-w-[640px] text-[16px] leading-[1.55] text-muted">
+              A Cubelight file from a friend or an AI assistant opens as a finished manual. A schematic from any site gets split into
+              steps you choose, and the AI can write the instructions.
             </p>
             <DropZone busy={busy} onFile={readFile} fileRef={fileRef} />
+            <div className="mt-6 grid gap-3 md:grid-cols-[minmax(0,1fr)_240px]">
+              <form
+                className="flex flex-col gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  readText(paste, 'Pasted text');
+                }}
+              >
+                <label htmlFor="paste-file" className="text-[14px] text-muted">
+                  Or paste what an assistant wrote
+                </label>
+                <textarea
+                  id="paste-file"
+                  value={paste}
+                  onChange={(e) => {
+                    setPaste(e.target.value);
+                    if (fileErrors) setFileErrors(null);
+                  }}
+                  onPaste={(e) => {
+                    const text = e.clipboardData.getData('text');
+                    if (!paste.trim() && /[{[]/.test(text)) {
+                      e.preventDefault();
+                      setPaste(text);
+                      readText(text, 'Pasted text');
+                    }
+                  }}
+                  spellCheck={false}
+                  placeholder={'{\n  "format": "cubelight",\n  "version": 1,\n  …'}
+                  className={`h-[180px] resize-y rounded-[10px] border bg-[#0A0A0B] px-3.5 py-3 font-mono text-[12.5px] leading-[1.6] text-ink placeholder:text-faint focus:outline-none ${
+                    fileErrors ? 'border-[#F87171]' : 'border-line focus:border-now'
+                  }`}
+                />
+                <div className="flex justify-end">
+                  <Button type="submit" variant="primary" size="sm" disabled={!paste.trim()}>
+                    Read it
+                  </Button>
+                </div>
+              </form>
+              <div className="flex flex-col justify-center gap-2.5 rounded-[12px] border border-line bg-panel p-4">
+                <span className="flex items-center gap-2 font-display text-[16px] font-bold">
+                  <Sparkles className="h-4 w-4 text-now" />
+                  No file yet?
+                </span>
+                <span className="text-[13px] leading-[1.5] text-muted">
+                  Copy the Cubelight prompt into ChatGPT, Claude or Gemini, describe your build, then paste the answer here.
+                </span>
+                <CopyButton size="sm" label="Copy the prompt" text={() => ASSISTANT_PROMPT} />
+              </div>
+            </div>
+            {fileErrors && (
+              <div className="mt-4">
+                <FileErrors errors={fileErrors} onRetry={paste.trim() ? () => readText(paste, 'Pasted text') : undefined} />
+              </div>
+            )}
             {error && (
               <p role="alert" className="m-0 mt-4 flex items-start gap-2 rounded-[10px] border border-[#F87171]/40 bg-[#F87171]/10 px-4 py-3 text-[14px] text-[#FCA5A5]">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -438,7 +540,7 @@ const DropZone: React.FC<{ busy: string | null; onFile: (f: File) => void; fileR
         const f = e.dataTransfer.files?.[0];
         if (f) onFile(f);
       }}
-      className={`mt-7 flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-[16px] border border-dashed p-8 text-center ${
+      className={`mt-7 flex min-h-[200px] flex-col items-center justify-center gap-3 rounded-[16px] border border-dashed p-8 text-center ${
         over ? 'border-now bg-now/10' : 'border-[#3F3F46] bg-panel'
       }`}
     >
@@ -449,15 +551,15 @@ const DropZone: React.FC<{ busy: string | null; onFile: (f: File) => void; fileR
       ) : (
         <>
           <Upload className="h-7 w-7 text-now" />
-          <span className="font-display text-[20px] font-bold">Drop your schematic here</span>
-          <span className="text-[14px] text-muted">.litematic, .schem, .nbt or .schematic, or a manual exported from Cubelight</span>
+          <span className="font-display text-[20px] font-bold">Drop a file here</span>
+          <span className="text-[14px] text-muted">A Cubelight file (.cubelight.json), or a .litematic, .schem, .nbt or .schematic</span>
           <Button variant="primary" className="mt-2" onClick={() => fileRef.current?.click()}>
             Choose a file
           </Button>
           <input
             ref={fileRef}
             type="file"
-            accept=".litematic,.schem,.schematic,.nbt,.json"
+            accept=".json,.litematic,.schem,.schematic,.nbt,.txt"
             className="sr-only"
             onChange={(e) => {
               const f = e.target.files?.[0];
