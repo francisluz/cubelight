@@ -217,7 +217,7 @@ const DesktopFocus: React.FC<FocusHudProps> = (p) => {
               </span>
               <h2 className="m-0 font-display text-[24px] font-bold leading-[1.1] tracking-[-0.02em] text-ink">{p.currentStep.shortLabel}</h2>
               {p.currentStep.instructions.length > 0 ? (
-                <ul className="cl-scroll m-0 flex max-h-[24vh] list-none flex-col gap-1.5 overflow-y-auto p-0">
+                <ul className="cl-scroll m-0 flex max-h-[min(24vh,168px)] list-none flex-col gap-1.5 overflow-y-auto p-0 pr-1">
                   {p.currentStep.instructions.map((ins, i) => {
                     const key = `${p.currentStep.id}-${i}`;
                     const on = p.checkedSubSteps.has(key);
@@ -252,23 +252,25 @@ const DesktopFocus: React.FC<FocusHudProps> = (p) => {
                   <ChevronDown className="h-4 w-4" />
                 </button>
               </div>
-              {p.currentStepBlocks.slice(0, 4).map(({ blockId, count }) => {
+              <ul className="cl-scroll m-0 flex max-h-[min(24vh,168px)] list-none flex-col gap-1.5 overflow-y-auto p-0 pr-0.5">
+              {p.currentStepBlocks.map(({ blockId, count }) => {
                 const on = p.highlightedBlockId === blockId;
                 return (
+                  <li key={blockId}>
                   <button
-                    key={blockId}
                     type="button"
                     onClick={() => p.onToggleHighlightBlock(blockId)}
                     aria-pressed={on}
-                    className={`flex h-8 items-center gap-2.5 rounded-[8px] px-2 text-left text-[13px] ${on ? 'bg-now/15 ring-1 ring-now/50' : 'bg-raised hover:bg-[#232327]'}`}
+                    className={`flex h-8 w-full items-center gap-2.5 rounded-[8px] px-2 text-left text-[13px] ${on ? 'bg-now/15 ring-1 ring-now/50' : 'bg-raised hover:bg-[#232327]'}`}
                   >
                     <Swatch src={getBlockSwatchUrl(blockId)} size={20} />
                     <span className="min-w-0 flex-1 truncate text-ink">{VANILLA_BLOCKS[blockId]?.name ?? blockId}</span>
                     <span className="font-mono text-[12px] tabular-nums text-ink">{count.toLocaleString()}</span>
                   </button>
+                  </li>
                 );
               })}
-              {p.currentStepBlocks.length > 4 && <span className="text-[12px] text-faint">+{p.currentStepBlocks.length - 4} more</span>}
+              </ul>
             </div>
           </div>
           <div className="flex items-center gap-4 border-t border-line pt-3.5">
@@ -362,8 +364,8 @@ const PhoneFocus: React.FC<FocusHudProps> = (p) => {
                   </span>
                 )}
               </div>
-              <div className="flex gap-1.5">
-                {p.currentStepBlocks.slice(0, 3).map(({ blockId, count }) => {
+              <div className="cl-scroll-x -mx-4 flex gap-1.5 overflow-x-auto px-4">
+                {p.currentStepBlocks.map(({ blockId, count }) => {
                   const on = p.highlightedBlockId === blockId;
                   return (
                     <button
@@ -372,7 +374,7 @@ const PhoneFocus: React.FC<FocusHudProps> = (p) => {
                       onClick={() => p.onToggleHighlightBlock(blockId)}
                       aria-pressed={on}
                       aria-label={`${VANILLA_BLOCKS[blockId]?.name ?? blockId}, ${count}`}
-                      className={`flex h-[38px] min-w-0 flex-1 items-center gap-2 rounded-[9px] px-2 font-mono text-[13px] text-ink ${
+                      className={`flex h-[38px] min-w-[calc((100%-12px)/3.3)] shrink-0 grow items-center gap-2 rounded-[9px] px-2 font-mono text-[13px] text-ink ${
                         on ? 'bg-now/15 ring-1 ring-now/50' : 'bg-raised'
                       }`}
                     >
@@ -381,9 +383,6 @@ const PhoneFocus: React.FC<FocusHudProps> = (p) => {
                     </button>
                   );
                 })}
-                {p.currentStepBlocks.length > 3 && (
-                  <span className="grid h-[38px] place-items-center px-1.5 font-mono text-[12px] text-faint">+{p.currentStepBlocks.length - 3}</span>
-                )}
               </div>
               <div className="flex gap-2.5">
                 <button

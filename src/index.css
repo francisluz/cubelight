@@ -278,6 +278,9 @@ html:not(.dark) .dot-grid {
 .cl-check:focus-visible { outline: 2px solid #FCD34D; outline-offset: 2px; }
 
 .cl-scroll { scrollbar-width: thin; scrollbar-color: #2A2A30 transparent; }
+/* A sideways row on a phone: the cut-off last item says it scrolls, so no bar. */
+.cl-scroll-x { scrollbar-width: none; overscroll-behavior-x: contain; }
+.cl-scroll-x::-webkit-scrollbar { display: none; }
 
 @media print {
   .no-print { display: none !important; }

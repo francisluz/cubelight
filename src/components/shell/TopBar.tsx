@@ -59,7 +59,11 @@ export const TopBar: React.FC<TopBarProps> = ({ crumbs = [], wordmark, onHome, c
       {after}
     </div>
     {middle ? (
-      <div className="flex items-center justify-center">{middle}</div>
+      // The bar's padding makes room for desktop window controls on one side;
+      // shift back by half the difference so the tabs sit in the window's true middle.
+      <div className="flex items-center justify-center" style={{ translate: 'calc((var(--cl-tb-right) - var(--cl-tb-left)) / 2) 0' }}>
+        {middle}
+      </div>
     ) : (
       <div className="flex min-w-0 flex-1 items-center">{center}</div>
     )}
