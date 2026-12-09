@@ -292,6 +292,8 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
     glideTo: (pos: [number, number, number], target: [number, number, number]) => void;
     focusOnPoint: (x: number, y: number, z: number, distance?: number) => void;
     zoomBy: (factor: number) => void;
+    /** Keep the build in the open space between panels at the top and bottom (px). */
+    setFrameInsets: (top: number, bottom: number) => void;
   } | null>(null);
 
   // Initialize Three.js WebGL context once
@@ -708,12 +710,38 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
     renderer.domElement.addEventListener('webglcontextlost', onContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
 
+    // Focus mode's panels cover the top and bottom of the view: shift the picture up
+    // into the open space between them and widen it a little so the build still fits.
+    let viewW = Math.max(1, container.clientWidth);
+    let viewH = Math.max(1, container.clientHeight);
+    const insets = { top: 0, bottom: 0 };
+    function applyFrame() {
+      const open = viewH - insets.top - insets.bottom;
+      if ((insets.top || insets.bottom) && open > 160) {
+        camera.setViewOffset(viewW, viewH, 0, (insets.bottom - insets.top) / 2, viewW, viewH);
+        camera.zoom = THREE.MathUtils.clamp(open / viewH, 0.55, 1);
+      } else {
+        camera.clearViewOffset();
+        camera.zoom = 1;
+      }
+      camera.updateProjectionMatrix();
+    }
+    function setFrameInsets(top: number, bottom: number) {
+      if (insets.top === top && insets.bottom === bottom) return;
+      insets.top = top;
+      insets.bottom = bottom;
+      applyFrame();
+      requestRender();
+    }
+
     const resizeObserver = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const w = Math.max(1, Math.floor(entry.contentRect.width));
         const h = Math.max(1, Math.floor(entry.contentRect.height));
+        viewW = w;
+        viewH = h;
         camera.aspect = w / h;
-        camera.updateProjectionMatrix();
+        applyFrame();
         renderer.setSize(w, h, false);
         requestRender();
       }
@@ -742,6 +770,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
       glideTo,
       focusOnPoint,
       zoomBy,
+      setFrameInsets,
     };
 
     requestRender();
@@ -1362,6 +1391,7 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
             cameraViews={cameraViews}
             onSnap={snapView}
             onRecenter={() => snapView('reset')}
+            onFrame={(top, bottom) => threeRef.current?.setFrameInsets(top, bottom)}
             layer={
               viewMode === 'layer'
                 ? { min: minBuildY, max: stepMaxY, value: activeLayerY, onChange: setActiveLayerY }

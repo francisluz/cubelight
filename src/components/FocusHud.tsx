@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect, useRef } from 'react';
 import { ChevronDown, ChevronLeft, ChevronUp, EyeOff, LocateFixed, Minimize2, X } from 'lucide-react';
 import type { ManualStep } from '../data/manualSteps';
 import type { BuildProject } from '../types/project';
@@ -36,6 +36,34 @@ export interface FocusHudProps {
   onRecenter: () => void;
   layer: { min: number; max: number; value: number; onChange: (y: number) => void } | null;
   onHudHover: (hovering: boolean) => void;
+  /** Report how much of the view the panels cover (px from the top and bottom), so the build is framed above the step card. */
+  onFrame?: (top: number, bottom: number) => void;
+}
+
+/** Watch the bottom panel's height and report the covered strips; clear them when Focus mode ends. */
+function useFrameInsets(onFrame: FocusHudProps['onFrame'], top: number, gap: number) {
+  const report = useRef(onFrame);
+  report.current = onFrame;
+  const observer = useRef<ResizeObserver | null>(null);
+  useEffect(
+    () => () => {
+      observer.current?.disconnect();
+      report.current?.(0, 0);
+    },
+    []
+  );
+  // A callback ref, so folding (which swaps the card for the slim bar) re-measures.
+  return useCallback(
+    (el: HTMLElement | null) => {
+      observer.current?.disconnect();
+      if (!el) return;
+      const send = () => report.current?.(top, Math.round(el.getBoundingClientRect().height) + gap);
+      send();
+      observer.current = new ResizeObserver(send);
+      observer.current.observe(el);
+    },
+    [top, gap]
+  );
 }
 
 const PANEL = 'border border-line bg-panel/95 backdrop-blur-sm';
@@ -111,6 +139,7 @@ function useStepFacts(p: FocusHudProps) {
 
 const DesktopFocus: React.FC<FocusHudProps> = (p) => {
   const f = useStepFacts(p);
+  const frameRef = useFrameInsets(p.onFrame, 64, 32);
   const hover = {
     onMouseEnter: () => p.onHudHover(true),
     onMouseLeave: () => p.onHudHover(false),
@@ -182,6 +211,7 @@ const DesktopFocus: React.FC<FocusHudProps> = (p) => {
 
       {p.folded ? (
         <section
+          ref={frameRef}
           {...hover}
           aria-label={`Step ${f.stepNo} of ${f.steps.length}`}
           className={`absolute bottom-5 left-1/2 z-20 flex h-[52px] w-[min(520px,calc(100vw-32px))] -translate-x-1/2 items-center gap-4 rounded-[14px] pl-[18px] pr-2 ${PANEL} ${fade}`}
@@ -213,6 +243,7 @@ const DesktopFocus: React.FC<FocusHudProps> = (p) => {
         </section>
       ) : (
         <section
+          ref={frameRef}
           {...hover}
           aria-label={`Step ${f.stepNo}`}
           className={`absolute bottom-5 left-1/2 z-20 flex w-[min(760px,calc(100vw-32px))] -translate-x-1/2 flex-col gap-3.5 rounded-[14px] px-5 py-4 ${PANEL} ${fade}`}
@@ -313,6 +344,7 @@ const DesktopFocus: React.FC<FocusHudProps> = (p) => {
 
 const PhoneFocus: React.FC<FocusHudProps> = (p) => {
   const f = useStepFacts(p);
+  const frameRef = useFrameInsets(p.onFrame, 68, 8);
   const doneLabel = f.isLast ? (p.completedSteps.has(p.currentStep.id) ? 'All steps done' : 'Done, last step') : 'Done, next step';
   return (
     <>
@@ -335,7 +367,7 @@ const PhoneFocus: React.FC<FocusHudProps> = (p) => {
 
       {p.layer && <LayerSlider layer={p.layer} className="pointer-events-auto absolute right-3 top-[72px] z-20 h-[38dvh]" />}
 
-      <div className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2.5">
+      <div ref={frameRef} className="pointer-events-auto absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-2.5">
         <div className="flex w-full items-center justify-center gap-2 px-3">
           <ViewSwitch value={p.viewMode} onChange={p.onChangeViewMode} compact />
           <button
