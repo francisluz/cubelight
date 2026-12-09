@@ -51,7 +51,15 @@ export function geminiDevProxy(env: Record<string, string>): Plugin {
             signal: AbortSignal.timeout(15000), // the same cap entry.fetch has
           });
           const text = (await upstream.text()).split(key).join('[redacted]');
-          server.config.logger.info(`[gemini] ${upstream.status} in ${((Date.now() - started) / 1000).toFixed(1)}s`);
+          let usage = '';
+          try {
+            const u = JSON.parse(text).usageMetadata ?? {};
+            const kind = /"shapes"/.test(body) && /"layout"/.test(body) ? 'outline' : /"shapes"/.test(body) ? 'shapes' : /"instructions"/.test(body) ? 'text' : 'other';
+            usage = ` ${kind} thoughts=${u.thoughtsTokenCount ?? 0} out=${u.candidatesTokenCount ?? 0}`;
+          } catch {
+            /* not JSON */
+          }
+          server.config.logger.info(`[gemini] ${upstream.status} in ${((Date.now() - started) / 1000).toFixed(1)}s${usage}`);
           res.statusCode = upstream.status;
           res.end(text);
         } catch (err) {

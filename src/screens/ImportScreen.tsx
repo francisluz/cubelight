@@ -135,7 +135,15 @@ export const ImportScreen: React.FC<ImportScreenProps> = ({ go, initialFile, onC
         manualStyle: style,
         steps: plan.stepDigests,
       }));
-      finish(buildProjectFromAiManual(parsed, plan, { ...manual, title: name.trim() || manual.title }));
+      // Steps whose text the AI couldn't write keep its step name and the layer-by-layer text.
+      const failed = new Set(manual.failedSteps ?? []);
+      const plain = fallbackManual(parsed, plan, name.trim() || parsed.name, names);
+      const steps = manual.steps.map((s) => {
+        if (!failed.has(s.id)) return s;
+        const fb = plain.steps.find((p) => p.id === s.id);
+        return fb ? { ...fb, phase: s.phase, shortLabel: s.shortLabel || fb.shortLabel } : s;
+      });
+      finish(buildProjectFromAiManual(parsed, plan, { ...manual, steps, title: name.trim() || manual.title }));
     } catch (err) {
       setOutOfAllowance(err instanceof AllowanceError);
       setAiError(err instanceof Error ? err.message : "The instructions couldn't be written.");

@@ -282,7 +282,7 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
                 project={r.project}
                 done={r.done}
                 custom={!!r.project.isCustom}
-                editable={r.origin === 'editor' || r.origin === 'ai'}
+                editable={r.origin === 'editor' || r.origin === 'ai' || r.origin === 'import'}
                 ai={r.origin === 'ai'}
                 onAi={() => go({ name: 'ai', projectId: r.project.id })}
                 onOpen={() => go({ name: 'build', projectId: r.project.id })}

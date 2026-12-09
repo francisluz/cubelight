@@ -5,6 +5,7 @@ import type { SerializedCustomProject } from '../types/project';
 import { projectFromManual, digestsFromVoxels } from '../utils/importManual';
 import { writeManual, type ManualStyle } from './ai';
 import { generateJson } from './gemini';
+import { AI_CONCURRENCY, settleLimited } from './pool';
 
 /**
  * Describe it: the model doesn't list blocks. It returns a small plan of
@@ -43,7 +44,14 @@ export interface PlanLayout {
 export interface BuildPlan {
   title: string;
   tagline: string;
-  steps: { step: number; name: string; phase?: number; parts?: string }[];
+  steps: {
+    step: number;
+    name: string;
+    phase?: number;
+    parts?: string;
+    /** This step's shapes or text couldn't be made; the build keeps it and offers a retry. */
+    failed?: 'shapes' | 'text';
+  }[];
   phases?: { id: number; title: string }[];
   layout?: PlanLayout;
   shapes: Shape[];
@@ -280,41 +288,72 @@ export function voxelize(plan: BuildPlan, size: SizeChoice, survival: boolean): 
   return { voxels, trimmed: all.length - voxels.length };
 }
 
+type Outline = Omit<BuildPlan, 'shapes'>;
+
+/** One step's shapes, laid out against the shared layout. */
+async function stepShapes(prompt: string, outline: Outline, st: BuildPlan['steps'][number], opts: DescribeOptions): Promise<Shape[]> {
+  const r = await generateJson<{ shapes: Omit<Shape, 'step'>[] }>({
+    system: planSystem(opts),
+    prompt: [
+      prompt,
+      `The plan: ${JSON.stringify({ title: outline.title, layout: outline.layout, steps: outline.steps.map((s) => ({ step: s.step, name: s.name, parts: s.parts })) })}`,
+      `Now give only the shapes for step ${st.step}, "${st.name}": ${st.parts ?? ''}`,
+      'Use the layout so this step lines up with the others.',
+    ].join('\n\n'),
+    schema: shapesSchema(allowedBlocks(opts.survival)),
+    temperature: 0.6,
+    maxOutputTokens: 2000,
+  });
+  const shapes = (r.shapes ?? []).slice(0, SHAPES_PER_STEP).map((sh) => ({ ...sh, step: st.step }) as Shape);
+  if (shapes.length === 0) throw new Error('no shapes');
+  return shapes;
+}
+
 /**
  * The plan in two stages so every call stays inside entry.fetch's 15 s: an
- * outline (name, layout, named steps and phases), then each step's shapes in
- * parallel, all sharing the same layout so the parts line up.
+ * outline (name, layout, named steps and phases), then each step's shapes,
+ * two at a time, all sharing the same layout so the parts line up. A step
+ * whose shapes still fail after a retry is kept, marked, and can be retried
+ * later; only an outline failure, or every step failing, loses the build.
  */
-async function planFrom(prompt: string, opts: DescribeOptions): Promise<BuildPlan> {
-  const outline = await generateJson<Omit<BuildPlan, 'shapes'>>({
+async function planFrom(prompt: string, opts: DescribeOptions, onStatus: Progress): Promise<BuildPlan> {
+  const outline = await generateJson<Outline>({
     system: planSystem(opts),
     prompt: `${prompt}\n\nFirst, outline the build: its name, layout, phases and steps. Don't list shapes yet.`,
     schema: OUTLINE_SCHEMA,
     temperature: 0.8,
-  });
+    maxOutputTokens: 2400,
+  }, 3);
   if (!Array.isArray(outline?.steps) || outline.steps.length === 0) {
     throw new Error('The AI sent back an empty plan. Try again, or say a little more about the build.');
   }
   const steps = outline.steps.slice(0, MAX_STEPS).sort((a, b) => a.step - b.step);
-  const blocks = allowedBlocks(opts.survival);
-  const perStep = await Promise.all(
-    steps.map((st) =>
-      generateJson<{ shapes: Omit<Shape, 'step'>[] }>({
-        system: planSystem(opts),
-        prompt: [
-          prompt,
-          `The plan: ${JSON.stringify({ title: outline.title, layout: outline.layout, steps: steps.map((s) => ({ step: s.step, name: s.name, parts: s.parts })) })}`,
-          `Now give only the shapes for step ${st.step}, "${st.name}": ${st.parts ?? ''}`,
-          'Use the layout so this step lines up with the others.',
-        ].join('\n\n'),
-        schema: shapesSchema(blocks),
-        temperature: 0.6,
-      }).then((r) => (r.shapes ?? []).slice(0, SHAPES_PER_STEP).map((sh) => ({ ...sh, step: st.step }) as Shape))
-    )
-  );
-  const shapes = perStep.flat();
-  if (shapes.length === 0) throw new Error('The AI sent back an empty plan. Try again, or say a little more about the build.');
-  return { ...outline, steps, shapes };
+  const sized = { ...outline, steps };
+  let done = 0;
+  onStatus(`Placing the blocks: step 1 of ${steps.length}…`);
+  const results = await settleLimited(steps, AI_CONCURRENCY, async (st) => {
+    const shapes = await stepShapes(prompt, sized, st, opts);
+    done += 1;
+    onStatus(`Placing the blocks: ${done} of ${steps.length} steps…`);
+    return shapes;
+  });
+  // A second pass, one at a time, for steps that still have no shapes: busy
+  // moments on Vertex pass quickly, and a missing step is worse than a slower build.
+  for (let i = 0; i < steps.length; i++) {
+    if (results[i].ok) continue;
+    onStatus(`Placing the blocks: trying “${steps[i].name}” again…`);
+    try {
+      results[i] = { ok: true, value: await stepShapes(prompt, sized, steps[i], opts) };
+    } catch (error) {
+      results[i] = { ok: false, error };
+    }
+  }
+  if (results.every((r) => !r.ok)) throw new Error('The AI is busy right now and couldn’t plan any step. Try again in a minute.');
+  return {
+    ...sized,
+    steps: steps.map((st, i) => (results[i].ok ? st : { ...st, failed: 'shapes' as const })),
+    shapes: results.flatMap((r) => (r.ok ? r.value : [])),
+  };
 }
 
 export interface AiVersion {
@@ -334,8 +373,11 @@ export interface AiMeta {
 
 export type Progress = (status: string) => void;
 
+function fallbackOf(plan: BuildPlan) {
+  return new Map(plan.steps.map((s) => [s.step, { name: s.name, parts: s.parts }]));
+}
+
 async function versionFrom(plan: BuildPlan, opts: DescribeOptions, label: string, style: ManualStyle, onStatus: Progress, request?: string) {
-  onStatus('Placing the blocks…');
   const { voxels, trimmed } = voxelize(plan, opts.size, opts.survival);
   if (voxels.length === 0) throw new Error("The plan didn't place any blocks. Try again.");
   const names = new Map(plan.steps.map((s) => [s.step, s.name]));
@@ -360,8 +402,23 @@ async function versionFrom(plan: BuildPlan, opts: DescribeOptions, label: string
     paletteSummary: palette(voxels),
     manualStyle: style,
     steps: digests,
-  });
-  const version: AiVersion = { label, plan, manual: { ...manual, title: plan.title }, createdAt: Date.now(), trimmed };
+  }, (n, total) => onStatus(`Writing the steps: ${n} of ${total}…`)).catch(() => null);
+  // Text that couldn't be written: keep the step with its plan name and description.
+  const failedText = new Set(manual ? manual.failedSteps ?? [] : digests.map((d) => d.id));
+  const marked: BuildPlan = {
+    ...plan,
+    steps: plan.steps.map((s) => (s.failed || !failedText.has(s.step) ? s : { ...s, failed: 'text' as const })),
+  };
+  const written = manual ?? {
+    title: plan.title,
+    tagline: plan.tagline,
+    difficulty: '',
+    estimatedTime: '',
+    phases: (plan.phases ?? []).map((p) => ({ ...p, stageRange: '' })),
+    steps: [],
+  };
+  const { failedSteps: _f, ...clean } = written as typeof written & { failedSteps?: number[] };
+  const version: AiVersion = { label, plan: marked, manual: { ...clean, title: plan.title }, createdAt: Date.now(), trimmed };
   return { version, voxels, digests };
 }
 
@@ -391,7 +448,7 @@ export function projectAtVersion(base: AiProject, index: number): AiProject {
   const v = base.ai.versions[index];
   const { voxels } = voxelize(v.plan, base.ai.options.size, base.ai.options.survival);
   const digests = digestsFromVoxels(voxels, new Map(v.plan.steps.map((s) => [s.step, s.name])));
-  const built = projectFromManual(v.manual, digests, voxels, base.id);
+  const built = projectFromManual(v.manual, digests, voxels, base.id, fallbackOf(v.plan));
   return { ...built, origin: 'ai', ai: { ...base.ai, current: index } };
 }
 
@@ -405,11 +462,11 @@ export async function describeBuild(opts: DescribeOptions, onStatus: Progress): 
   ]
     .filter(Boolean)
     .join('\n');
-  const plan = await planFrom(prompt, opts);
+  const plan = await planFrom(prompt, opts, onStatus);
   const style: ManualStyle = /kid|child|son|daughter|year-old|family/i.test(opts.idea) ? 'beginner-coop' : 'survival';
   const { version, voxels, digests } = await versionFrom(plan, opts, 'first try', style, onStatus);
   const id = `ai-${Date.now()}`;
-  const project = projectFromManual(version.manual, digests, voxels, id);
+  const project = projectFromManual(version.manual, digests, voxels, id, fallbackOf(version.plan));
   return { ...project, origin: 'ai', ai: { idea: opts.idea, options: opts, versions: [version], current: 0 } };
 }
 
@@ -424,11 +481,64 @@ export async function changeBuild(base: AiProject, request: string, onStatus: Pr
       `Change it: ${request}`,
       'Return the whole new plan. Keep what the builder did not ask to change.',
     ].join('\n\n'),
-    base.ai.options
+    base.ai.options,
+    onStatus
   );
   const style: ManualStyle = /kid|child|son|daughter|year-old|family/i.test(base.ai.idea) ? 'beginner-coop' : 'survival';
   const label = request.length > 22 ? `${request.slice(0, 20).trim()}…` : request;
   const { version } = await versionFrom(plan, base.ai.options, label.toLowerCase(), style, onStatus, request);
   const next: AiProject = { ...base, ai: { ...base.ai, versions: [...base.ai.versions, version] } };
   return projectAtVersion(next, next.ai.versions.length - 1);
+}
+
+/** Steps of the current version that couldn't be made (no blocks, or plain text only). */
+export function failedSteps(base: AiProject) {
+  return base.ai.versions[base.ai.current]?.plan.steps.filter((s) => s.failed) ?? [];
+}
+
+/**
+ * Retries one step that failed: its shapes (then its text), or only its text.
+ * Updates the current version in place; it isn't a new version.
+ */
+export async function retryStep(base: AiProject, step: number, onStatus: Progress): Promise<AiProject> {
+  const index = base.ai.current;
+  const v = base.ai.versions[index];
+  const st = v.plan.steps.find((s) => s.step === step);
+  if (!st?.failed) return base;
+  const opts = base.ai.options;
+  const prompt = [`Idea: ${base.ai.idea}`, opts.style ? `Style: ${opts.style}` : '', `Size: ${SIZES[opts.size].label}`].filter(Boolean).join('\n');
+  let plan = v.plan;
+  if (st.failed === 'shapes') {
+    onStatus(`Placing the blocks for “${st.name}”…`);
+    const shapes = await stepShapes(prompt, plan, st, opts);
+    plan = { ...plan, shapes: [...plan.shapes.filter((s) => s.step !== step), ...shapes] };
+  }
+  const { voxels } = voxelize(plan, opts.size, opts.survival);
+  const names = new Map(plan.steps.map((s) => [s.step, s.name]));
+  const digest = digestsFromVoxels(voxels, names).find((d) => d.id === step);
+  let manual = v.manual;
+  if (digest) {
+    onStatus(`Writing “${st.name}”…`);
+    const style: ManualStyle = /kid|child|son|daughter|year-old|family/i.test(base.ai.idea) ? 'beginner-coop' : 'survival';
+    const written = await writeManual({
+      fileName: plan.title,
+      format: 'Described with AI',
+      customTitle: plan.title,
+      idea: base.ai.idea,
+      dimensions: dims(voxels),
+      totalBlocks: voxels.length,
+      paletteSummary: palette(voxels),
+      manualStyle: style,
+      steps: [digest],
+    });
+    const t = written.steps.find((s) => s.id === step) ?? written.steps[0];
+    if (t?.subtitle) {
+      const keepPhase = v.manual.steps.find((s) => s.id === step)?.phase ?? st.phase ?? 1;
+      manual = { ...v.manual, steps: [...v.manual.steps.filter((s) => s.id !== step), { ...t, id: step, phase: keepPhase, shortLabel: st.name }] };
+    }
+  }
+  const fixed = manual !== v.manual;
+  plan = { ...plan, steps: plan.steps.map((s) => (s.step === step ? { ...s, failed: fixed ? undefined : 'text' } : s)) };
+  const versions = base.ai.versions.map((x, i) => (i === index ? { ...x, plan, manual } : x));
+  return projectAtVersion({ ...base, ai: { ...base.ai, versions } }, index);
 }

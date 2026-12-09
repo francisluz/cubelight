@@ -7,7 +7,7 @@ import { IsoThumb } from '../components/IsoThumb';
 import { Button, Eyebrow, Segmented } from '../components/ui';
 import { VANILLA_BLOCKS } from '../data/blocks';
 import { hydrateCustomProject } from '../data/projects';
-import { changeBuild, projectAtVersion, type AiProject } from '../lib/describe';
+import { changeBuild, projectAtVersion, retryStep, type AiProject } from '../lib/describe';
 import { AllowanceError, withAllowance } from '../lib/allowance';
 import { AllowanceNote, OutOfAllowance } from '../components/AiKey';
 import type { Route } from '../state/router';
@@ -30,6 +30,22 @@ export const AiResultScreen: React.FC<AiResultScreenProps> = ({ raw, project, go
   const [status, setStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [outOfAllowance, setOutOfAllowance] = useState(false);
+  const [retrying, setRetrying] = useState<{ step: number; status: string } | null>(null);
+  const [retryError, setRetryError] = useState<{ step: number; message: string } | null>(null);
+
+  /** Retrying a step that failed doesn't count against the daily allowance. */
+  const retry = async (stepNo: number) => {
+    if (retrying || status) return;
+    setRetryError(null);
+    setRetrying({ step: stepNo, status: 'Trying again…' });
+    try {
+      onSave(await retryStep(raw, stepNo, (s) => setRetrying({ step: stepNo, status: s })));
+    } catch (err) {
+      setRetryError({ step: stepNo, message: err instanceof Error ? err.message : 'Still no answer. Try again in a minute.' });
+    } finally {
+      setRetrying(null);
+    }
+  };
 
   const voxels = useMemo(() => project.buildVoxels(), [project]);
   const step = project.steps.find((s) => s.id === stepId) ?? project.steps[0];
@@ -196,7 +212,32 @@ export const AiResultScreen: React.FC<AiResultScreenProps> = ({ raw, project, go
             <div className="border-b border-line px-3 py-4">
               <Eyebrow className="px-2">Steps</Eyebrow>
               <ol className="m-0 mt-2 list-none p-0">
-                {stepInfo.map(({ step: s, blocks, color }, i) => {
+                {(current?.plan.steps ?? []).map((ps, i) => {
+                  const info = stepInfo.find((x) => x.step.id === ps.step);
+                  if (!info) {
+                    // A step with no blocks yet: its shapes couldn't be made.
+                    return (
+                      <li key={ps.step} className="flex items-center gap-3 rounded-[8px] px-2 py-2">
+                        <span className="w-4 font-mono text-[12px] text-faint">{i + 1}</span>
+                        <span className="h-3 w-3 shrink-0 rounded-[3px] border border-dashed border-[#52525B]" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[14px] text-muted">{ps.name}</span>
+                          <span className="block text-[12px] text-faint">
+                            {retrying?.step === ps.step ? retrying.status : retryError?.step === ps.step ? retryError.message : 'No blocks yet: the AI didn’t answer in time.'}
+                          </span>
+                        </span>
+                        <button
+                          type="button"
+                          disabled={!!retrying || !!status}
+                          onClick={() => retry(ps.step)}
+                          className="shrink-0 rounded-[7px] border border-line px-2.5 py-1 text-[12px] text-muted hover:border-now/60 hover:text-ink disabled:opacity-50"
+                        >
+                          Build this step with AI
+                        </button>
+                      </li>
+                    );
+                  }
+                  const { step: s, blocks, color } = info;
                   const on = mode === 'steps' && s.id === step.id;
                   return (
                     <li key={s.id}>
@@ -213,6 +254,21 @@ export const AiResultScreen: React.FC<AiResultScreenProps> = ({ raw, project, go
                         <span className={`min-w-0 flex-1 truncate text-[14px] ${on ? 'font-semibold text-now-light' : ''}`}>{s.shortLabel}</span>
                         <span className="font-mono text-[12px] text-faint">{blocks}</span>
                       </button>
+                      {ps.failed === 'text' && (
+                        <div className="flex items-center gap-2 pb-1.5 pl-9 pr-2">
+                          <span className="min-w-0 flex-1 text-[12px] text-faint">
+                            {retrying?.step === ps.step ? retrying.status : retryError?.step === ps.step ? retryError.message : 'Plain step text for now.'}
+                          </span>
+                          <button
+                            type="button"
+                            disabled={!!retrying || !!status}
+                            onClick={() => retry(ps.step)}
+                            className="shrink-0 rounded-[7px] border border-line px-2.5 py-1 text-[12px] text-muted hover:border-now/60 hover:text-ink disabled:opacity-50"
+                          >
+                            Write this step with AI
+                          </button>
+                        </div>
+                      )}
                     </li>
                   );
                 })}

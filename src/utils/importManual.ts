@@ -106,7 +106,9 @@ export function projectFromManual(
   manual: AiGeneratedManualPayload,
   digests: StepSpatialDigest[],
   voxels: Voxel[],
-  id: string
+  id: string,
+  /** Name and plain description per step, for steps the AI couldn't write. */
+  fallback?: Map<number, { name: string; parts?: string }>
 ): SerializedCustomProject {
   const text = new Map(manual.steps.map((s) => [s.id, s]));
   const steps = digests.map((d, i) => {
@@ -116,9 +118,9 @@ export function projectFromManual(
       id: d.id,
       phase: t?.phase ?? d.suggestedPhase,
       stageNumber: i + 1,
-      shortLabel: t?.shortLabel?.trim() || `Step ${i + 1}`,
-      title: t?.title?.trim() || t?.shortLabel || `Step ${i + 1}`,
-      subtitle: t?.subtitle?.trim() || `Place ${d.blockCount} blocks.`,
+      shortLabel: t?.shortLabel?.trim() || fallback?.get(d.id)?.name || `Step ${i + 1}`,
+      title: t?.title?.trim() || t?.shortLabel || fallback?.get(d.id)?.name || `Step ${i + 1}`,
+      subtitle: t?.subtitle?.trim() || fallback?.get(d.id)?.parts || `Place ${d.blockCount} blocks.`,
       symmetryTip: t?.symmetryTip?.trim() || `Everything sits inside X ${d.xMin}..${d.xMax} and Z ${d.zMin}..${d.zMax}.`,
       kidJob: t?.kidJob?.trim() || '',
       instructions: t?.instructions?.length

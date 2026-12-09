@@ -17,7 +17,15 @@ import { getOwnKey } from './ownKey';
  *   calls Vertex AI the same way.
  */
 
-export const GEMINI_MODEL = 'gemini-4-hydrogen';
+/**
+ * The model. Measured on Vertex (global, 9 Dec) on the same small request:
+ * gemini-4-hydrogen at its lowest thinking level (LOW) took 5.8–33 s, with
+ * 500–1,600 thinking tokens and frequent 429s; gemini-3.5-flash with MINIMAL
+ * thinking took about 2.4 s (one outlier at 15 s). entry.fetch allows 15 s, so
+ * Cubelight uses the Flash model. To go back, change these two constants.
+ */
+export const GEMINI_MODEL = 'gemini-3.5-flash';
+export const THINKING_LEVEL = 'MINIMAL';
 const GEMINI_API = 'https://generativelanguage.googleapis.com';
 const GEMINI_PATH = `/v1beta/models/${GEMINI_MODEL}:generateContent`;
 export const VERTEX_API = 'https://aiplatform.googleapis.com';
@@ -37,6 +45,11 @@ export class AiError extends Error {
 export interface JsonCall {
   system: string;
   prompt: string;
+  /**
+   * A guard against runaway answers. It counts thinking too (measured: a cap
+   * of 900 stopped a 6-shape answer half-way), so it's set well above a normal answer.
+   */
+  maxOutputTokens?: number;
   /** OpenAPI-style schema, as the Gemini REST API takes it (types in capitals). */
   schema: unknown;
   temperature?: number;
@@ -57,17 +70,57 @@ function explain(status: number, text: string, own: boolean): AiError {
   return new AiError(`The AI call failed (${status}).`, 'other');
 }
 
+/** A call that hasn't answered by now has most likely stalled: normal answers take 1–8 s. */
+const HEDGE_AFTER_MS = 6000;
+
+const transient = (e: unknown) =>
+  e instanceof AiError && (e.kind === 'too_slow' || e.kind === 'unavailable' || e.kind === 'quota' || e.kind === 'bad_answer');
+
 /**
- * One call, retried once when it times out or the service is briefly
- * unavailable: answer times vary a lot from call to call.
+ * One call, made robust against Vertex's behaviour measured on 8–9 Dec: a call
+ * either answers in 1–8 s or stalls past entry.fetch's 15 s, and bursts get
+ * 429. So: if the first attempt hasn't answered after 6 s, a second copy is
+ * sent and the first answer wins; a quick transient failure is retried after a
+ * short pause. `tries` caps the attempts (2 by default, 3 for the outline that
+ * everything else depends on). Callers still cope with a step that fails.
  */
-export async function generateJson<T>(call: JsonCall): Promise<T> {
-  try {
-    return await generateOnce<T>(call);
-  } catch (err) {
-    if (err instanceof AiError && (err.kind === 'too_slow' || err.kind === 'unavailable')) return generateOnce<T>(call);
-    throw err;
-  }
+export function generateJson<T>(call: JsonCall, tries = 2): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let started = 0;
+    let running = 0;
+    let settled = false;
+    let lastError: unknown;
+    let hedge: ReturnType<typeof setTimeout> | undefined;
+    const start = () => {
+      if (settled || started >= tries) return;
+      started += 1;
+      running += 1;
+      if (started < tries) hedge = setTimeout(start, HEDGE_AFTER_MS);
+      generateOnce<T>(call).then(
+        (value) => {
+          running -= 1;
+          if (settled) return;
+          settled = true;
+          clearTimeout(hedge);
+          resolve(value);
+        },
+        (err) => {
+          running -= 1;
+          lastError = err;
+          if (settled) return;
+          if (transient(err) && started < tries) {
+            clearTimeout(hedge);
+            setTimeout(start, err instanceof AiError && err.kind === 'quota' ? 2500 : 300);
+          } else if (running === 0) {
+            settled = true;
+            clearTimeout(hedge);
+            reject(lastError);
+          }
+        }
+      );
+    };
+    start();
+  });
 }
 
 async function generateOnce<T>(call: JsonCall): Promise<T> {
@@ -78,9 +131,9 @@ async function generateOnce<T>(call: JsonCall): Promise<T> {
       responseMimeType: 'application/json',
       responseSchema: call.schema,
       temperature: call.temperature ?? 0.7,
-      // Low thinking keeps each call well under entry.fetch's 15 s (measured:
-      // 3 steps of text took 16.5 s at the default level and 12.5 s at LOW).
-      thinkingConfig: { thinkingLevel: 'LOW' },
+      // Thinking is what makes a call slow; see GEMINI_MODEL.
+      thinkingConfig: { thinkingLevel: THINKING_LEVEL },
+      maxOutputTokens: call.maxOutputTokens ?? 2400,
     },
   });
 
@@ -96,6 +149,8 @@ async function generateOnce<T>(call: JsonCall): Promise<T> {
           // Keep the key out of the Referer and any cache.
           referrerPolicy: 'no-referrer',
           cache: 'no-store',
+          // Same budget as entry.fetch, so a visitor's own key behaves the same.
+          signal: AbortSignal.timeout(14000),
         })
       : entry
       ? await entry.fetch(`${VERTEX_API}${VERTEX_PATH}`, {
@@ -107,6 +162,7 @@ async function generateOnce<T>(call: JsonCall): Promise<T> {
       : await fetch(`./api/gemini${VERTEX_PATH}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
   } catch (err) {
     const e = err as EntryErrorLike;
+    if ((err as Error)?.name === 'TimeoutError') throw new AiError('The AI took too long to answer.', 'too_slow');
     if (e?.code === 'rate_limited') throw new AiError('Too many AI calls in a minute. Wait a moment and try again.', 'quota');
     if (e?.code === 'upstream_error') throw new AiError('The AI took too long to answer. Try fewer steps, or try again.', 'too_slow');
     if (e?.code === 'forbidden') throw new AiError("AI isn't switched on for this app yet.", 'key');
@@ -116,7 +172,10 @@ async function generateOnce<T>(call: JsonCall): Promise<T> {
   const text = await res.text();
   if (!res.ok) throw explain(res.status, text, !!own);
   try {
-    const data = JSON.parse(text) as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+    const data = JSON.parse(text) as {
+      candidates?: { finishReason?: string; content?: { parts?: { text?: string; thought?: boolean }[] } }[];
+    };
+    if (data.candidates?.[0]?.finishReason === 'MAX_TOKENS') throw new Error('cut short');
     // Skip any thinking parts: only the answer's text is the JSON.
     const out =
       data.candidates?.[0]?.content?.parts

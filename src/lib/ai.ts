@@ -1,5 +1,6 @@
 import type { AiGeneratedManualPayload } from '../utils/schematicParser';
 import { generateJson } from './gemini';
+import { AI_CONCURRENCY, settleLimited } from './pool';
 
 export type ManualStyle = 'survival' | 'beginner-coop' | 'technical';
 
@@ -168,12 +169,16 @@ const CHUNK = 2;
  * step text in small parallel calls, so every call stays inside Entry's
  * 15-second limit for entry.fetch.
  */
-export async function writeManual(req: ManualRequest): Promise<AiGeneratedManualPayload> {
+/** A written manual, plus the steps whose text couldn't be written (they keep their names and fall back to plain text). */
+export type WrittenManual = AiGeneratedManualPayload & { failedSteps?: number[] };
+
+export async function writeManual(req: ManualRequest, onProgress?: (done: number, total: number) => void): Promise<WrittenManual> {
   if (req.steps.length <= ONE_CALL_STEPS) {
     return generateJson<AiGeneratedManualPayload>({
       system: system(req.manualStyle),
       prompt: `Write the manual for this build.\n\n${JSON.stringify({ ...context(req), steps: req.steps })}`,
       schema: FULL_SCHEMA,
+      maxOutputTokens: 2400,
     });
   }
 
@@ -195,26 +200,32 @@ export async function writeManual(req: ManualRequest): Promise<AiGeneratedManual
       steps: req.steps.map((s) => ({ id: s.id, name: s.name, yMin: s.yMin, yMax: s.yMax, blockCount: s.blockCount, topBlocks: s.topBlocks.slice(0, 4), hints: s.spatialHints })),
     })}`,
     schema: OUTLINE_SCHEMA,
+    maxOutputTokens: 2400,
   });
   const named = new Map(outline.steps.map((s) => [s.id, s]));
 
   const chunks: StepDigest[][] = [];
   for (let i = 0; i < req.steps.length; i += CHUNK) chunks.push(req.steps.slice(i, i + CHUNK));
-  const parts = await Promise.all(
-    chunks.map((chunk) =>
-      generateJson<{ steps: StepText[] }>({
-        system: system(req.manualStyle),
-        prompt: `Write the step text for these steps of "${outline.title}". Keep the step names given.\n\n${JSON.stringify({
-          ...context(req),
-          phases: outline.phases,
-          steps: chunk.map((s) => ({ ...s, name: named.get(s.id)?.shortLabel, phase: named.get(s.id)?.phase })),
-        })}`,
-        schema: DETAIL_SCHEMA,
-      })
-    )
-  );
-  const text = new Map(parts.flatMap((p) => p.steps).map((s) => [s.id, s]));
+  let done = 0;
+  const results = await settleLimited(chunks, AI_CONCURRENCY, async (chunk) => {
+    const r = await generateJson<{ steps: StepText[] }>({
+      system: system(req.manualStyle),
+      prompt: `Write the step text for these steps of "${outline.title}". Keep the step names given.\n\n${JSON.stringify({
+        ...context(req),
+        phases: outline.phases,
+        steps: chunk.map((s) => ({ ...s, name: named.get(s.id)?.shortLabel, phase: named.get(s.id)?.phase })),
+      })}`,
+      schema: DETAIL_SCHEMA,
+      maxOutputTokens: 2400,
+    });
+    onProgress?.((done += chunk.length), req.steps.length);
+    return r;
+  });
+  if (results.every((r) => !r.ok)) throw (results[0] as { error: unknown }).error;
+  const text = new Map(results.flatMap((r) => (r.ok ? r.value.steps ?? [] : [])).map((s) => [s.id, s]));
+  const failedSteps = req.steps.map((s) => s.id).filter((id) => !text.get(id)?.subtitle);
   return {
+    failedSteps,
     title: outline.title,
     tagline: outline.tagline,
     difficulty: outline.difficulty,
@@ -224,7 +235,7 @@ export async function writeManual(req: ManualRequest): Promise<AiGeneratedManual
       const o = named.get(d.id);
       const t = text.get(d.id);
       return {
-        ...(t as StepText),
+        ...(t ?? { title: '', subtitle: '', symmetryTip: '', kidJob: '', instructions: [] }),
         id: d.id,
         phase: o?.phase ?? d.suggestedPhase,
         shortLabel: d.name || o?.shortLabel || t?.shortLabel || `Step ${d.id}`,
