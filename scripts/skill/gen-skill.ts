@@ -1,5 +1,5 @@
 /**
- * Builds the Cubelight Agent Skill: docs/format/skill/cubelight-builds/SKILL.md (everything an
+ * Builds the Cubelight Agent Skill: skills/cubelight-builds/SKILL.md (everything an
  * assistant needs, block list included) and its references/ folder. SKILL.md comes from
  * scripts/skill/SKILL.template.md, the format's limits, the block catalogue and the two examples
  * here, which must read with no errors and no notes.
@@ -25,7 +25,8 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '../..');
-export const SKILL_DIR = join(root, 'docs/format/skill/cubelight-builds');
+/** At skills/<name>/ so skills.sh finds it: npx skills add <owner>/<repo> --skill cubelight-builds */
+export const SKILL_DIR = join(root, 'skills/cubelight-builds');
 
 const DYES = ['white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray', 'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black'];
 const CATEGORIES: [string, string][] = [

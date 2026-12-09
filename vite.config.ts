@@ -10,6 +10,8 @@ export default defineConfig(({ mode }) => {
   return {
     // Relative asset URLs: an Entry draft preview serves the app under /_preview/<grant>/.
     base: './',
+    // VERTEX_PROJECT (a Google Cloud project id, not a secret) is the one .env value the bundle sees.
+    envPrefix: ['VITE_', 'VERTEX_PROJECT'],
     plugins: [react(), tailwindcss(), geminiDevProxy(env)],
     resolve: {
       alias: {

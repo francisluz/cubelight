@@ -6,7 +6,7 @@
  */
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import { BUILTIN_PROJECTS, generateStarterTemplate, hydrateCustomProject } from '../src/data/projects';
 import type { Voxel } from '../src/data/cathedralVoxels';
 import type { BuildProject } from '../src/types/project';
@@ -301,6 +301,12 @@ test('the Cubelight skill is up to date (npm run gen:skill)', () => {
       assert.fail(`${path} is missing`);
     }
     assert.ok(onDisk === text, `${path} differs from what the generator makes`);
+  }
+  // Nothing on disk that the generator no longer makes.
+  for (const path of readdirSync(SKILL_DIR, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile())
+    .map((e) => relative(SKILL_DIR, join(e.parentPath, e.name)).split(sep).join('/'))) {
+    assert.ok(files.has(path), `${path} is left over: the generator no longer makes it`);
   }
   // Every block id in the skill's list is one Cubelight knows, and every block is in it.
   const skill = files.get('SKILL.md')!;

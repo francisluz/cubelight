@@ -237,7 +237,7 @@ Cubelight also still reads the manuals it exported before version 1 (a `steps` l
 | File | What it is |
 |---|---|
 | [`cubelight-v1.schema.json`](cubelight-v1.schema.json) | JSON Schema for builds and packs. |
-| [`skill/cubelight-builds/`](skill/cubelight-builds/SKILL.md) | The format as an Agent Skill: `SKILL.md` alone has everything an assistant needs (planning, rules, every block id, examples, a final check), with the schema, `blocks.json` and the examples beside it in `references/`. Made by `npm run gen:skill`; `npm run test:format` fails if it drifts. |
+| [`skills/cubelight-builds/`](../../skills/cubelight-builds/SKILL.md) (at the repo root) | The format as an Agent Skill: `SKILL.md` alone has everything an assistant needs (planning, rules, every block id, examples, a final check), with the schema, `blocks.json` and the examples beside it in `references/`. Install it with `npx skills add <owner>/<repo> --skill cubelight-builds`. Made by `npm run gen:skill`; `npm run test:format` fails if it drifts. |
 | [`prompt.md`](prompt.md) | A copy-ready prompt that teaches an assistant the format. |
 | [`blocks.md`](blocks.md), [`blocks.json`](blocks.json) | Every block a file can use, with Bedrock ids, categories and shapes. Made by `npm run gen:blocks`. |
 | [`examples/stone-watchtower.cubelight.json`](examples/stone-watchtower.cubelight.json) | A build exported from Cubelight. |

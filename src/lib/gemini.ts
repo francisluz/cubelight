@@ -32,8 +32,12 @@ export const THINKING_LEVEL = 'LOW';
 const GEMINI_API = 'https://generativelanguage.googleapis.com';
 const GEMINI_PATH = `/v1beta/models/${GEMINI_MODEL}:generateContent`;
 export const VERTEX_API = 'https://aiplatform.googleapis.com';
-/** The Google Cloud project the owner's Vertex key belongs to (Entry, under hello@entry.fyi). */
-export const VERTEX_PROJECT = 'entry-512123';
+/**
+ * The Google Cloud project the Vertex key belongs to. Set VERTEX_PROJECT in .env
+ * to use your own project (read at build and dev time; vite.config.ts exposes it).
+ * Without it, the project the hosted app on Entry uses.
+ */
+export const VERTEX_PROJECT: string = import.meta.env?.VERTEX_PROJECT || 'entry-512123';
 export const VERTEX_PATH = `/v1/projects/${VERTEX_PROJECT}/locations/global/publishers/google/models/${GEMINI_MODEL}:generateContent`;
 
 export class AiError extends Error {
