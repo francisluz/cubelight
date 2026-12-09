@@ -6,6 +6,7 @@ import { TOY_SHOP_PROJECT } from './toyShop';
 import { CELESTIAL_OBSERVATORY_PROJECT } from './celestialObservatory';
 import { MODERN_RESORT_CITY_PROJECT } from './modernResortCity';
 import type { Voxel } from '../cathedralVoxels';
+import { ensureBlocks } from '../../format/cubelight';
 import type { ManualStep } from '../manualSteps';
 import type {
   BuildProject,
@@ -247,6 +248,7 @@ export function generateStarterTemplate(
  * compatible with the 3D Voxel Viewer, Fullscreen Phases Overlay, 2D Blueprints, and Materials Calculator.
  */
 export function hydrateCustomProject(raw: SerializedCustomProject, indexNumber: number): BuildProject {
+  ensureBlocks(raw.voxels);
   let minX = 0;
   let maxX = 0;
   let minY = 0;

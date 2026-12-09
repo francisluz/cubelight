@@ -1,8 +1,8 @@
-import { VANILLA_BLOCKS } from '../data/blocks';
+import { VANILLA_BLOCKS, registerExtraBlock } from '../data/blocks';
 import type { Voxel } from '../data/cathedralVoxels';
 import type { BuildMeta, BuildProject, PhaseDef, ProjectDifficulty, SerializedCustomProject } from '../types/project';
 import { difficultyFor, estimateMinutes } from '../utils/importManual';
-import { mapMinecraftIdToBlockId } from '../utils/schematicParser';
+import { formatMinecraftBlockLabel, mapMinecraftIdToBlockId } from '../utils/schematicParser';
 
 /**
  * The Cubelight build file, version 1 (`.cubelight.json`, plain JSON).
@@ -148,7 +148,27 @@ export function resolveBlock(javaId: string, look?: string): { blockId: string |
   if (VANILLA_BLOCKS[bare] && !NEVER_DIRECT.has(bare)) return { blockId: bare, nearest: false };
   const byMc = BY_MC_ID.get(bare);
   if (byMc) return { blockId: byMc, nearest: false };
-  return { blockId: mapMinecraftIdToBlockId(javaId) ?? 'stone_bricks', nearest: true };
+  if (VANILLA_BLOCKS[bare]?.extra) return { blockId: bare, nearest: true };
+  // Not one Cubelight draws: keep the real id and name, draw it like the nearest block.
+  const like = mapMinecraftIdToBlockId(javaId) ?? 'stone_bricks';
+  return { blockId: registerExtraBlock(bare, like, formatMinecraftBlockLabel(bare)), nearest: true };
+}
+
+/** The block Cubelight draws a file's block with. */
+export function lookOf(blockId: string) {
+  const def = VANILLA_BLOCKS[blockId];
+  if (!def?.extra) return def?.name ?? blockId;
+  return VANILLA_BLOCKS[def.like ?? 'stone_bricks']?.name.split(' / ')[0] ?? 'Stone Bricks';
+}
+
+/** Saved builds may hold blocks a file added; register them again after a reload. */
+export function ensureBlocks(voxels: { blockId: string }[]) {
+  const seen = new Set<string>();
+  for (const v of voxels) {
+    if (seen.has(v.blockId)) continue;
+    seen.add(v.blockId);
+    if (!VANILLA_BLOCKS[v.blockId]) resolveBlock(v.blockId);
+  }
 }
 
 /** The palette entry Cubelight writes for one of its own blocks. */
@@ -319,13 +339,13 @@ function readBuildBody(
       if (r.blockId === null) palette.set(key, 'air');
       else {
         palette.set(key, r.blockId);
-        if (r.nearest) nearest.push(`${bareId(java)} → ${VANILLA_BLOCKS[r.blockId]?.name ?? r.blockId}`);
+        if (r.nearest) nearest.push(`${VANILLA_BLOCKS[r.blockId].name} (like ${lookOf(r.blockId)})`);
       }
     }
   }
   if (nearest.length) {
     warnings.push(
-      `${prefix}${nearest.length === 1 ? 'One block isn’t' : `${nearest.length} blocks aren’t`} in Cubelight’s 3D view yet, so ${nearest.length === 1 ? 'it’s' : 'they’re'} drawn with the nearest one: ${nearest.slice(0, 6).join(', ')}${nearest.length > 6 ? '…' : ''}.`
+      `${prefix}${nearest.length === 1 ? 'One block has' : `${nearest.length} blocks have`} no picture in Cubelight yet, so the 3D view draws ${nearest.length === 1 ? 'it' : 'them'} like the nearest one; Materials and export keep the real ${nearest.length === 1 ? 'name' : 'names'}: ${nearest.slice(0, 6).join(', ')}${nearest.length > 6 ? '…' : ''}.`
     );
   }
 

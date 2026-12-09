@@ -210,7 +210,13 @@ test('blocks outside the 3D set read with a note', () => {
   f.steps[2].place.push({ block: 'S', at: [0, 4, 0] });
   const r = readCubelightText(JSON.stringify(f));
   assert.ok(r.ok);
-  if (r.ok) assert.match(r.warnings.join(), /sandstone_stairs → /);
+  if (!r.ok || r.kind !== 'build') return;
+  assert.match(r.warnings.join(), /Sandstone Stairs \(like /);
+  // Kept under its own id: Materials shows it and export writes it back.
+  assert.ok(r.build.voxels.some((v) => v.blockId === 'sandstone_stairs'));
+  const back = hydrateCustomProject(r.build, 9);
+  const out = stringifyCubelight(buildFileFrom(back, back.buildVoxels()));
+  assert.match(out, /"sandstone_stairs": "minecraft:sandstone_stairs"/);
 });
 test('unknown keys are a note, not an error', () => {
   const f = JSON.parse(JSON.stringify(tiny));

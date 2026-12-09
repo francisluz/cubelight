@@ -54,6 +54,10 @@ export interface VanillaBlockDef {
   emissiveIntensity?: number;
   shape?: BlockShape;
   obtainTip: string;
+  /** Added at run time for a block a file named that has no picture of its own. */
+  extra?: boolean;
+  /** For an extra block: the block it's drawn like. */
+  like?: string;
 }
 
 export const VANILLA_BLOCKS: Record<string, VanillaBlockDef> = {
@@ -1209,6 +1213,25 @@ export function drawBlockCanvas(block: VanillaBlockDef, size = 32): HTMLCanvasEl
   }
 
   return canvas;
+}
+
+/**
+ * A block a Cubelight file named that isn't in the set above: it keeps its own
+ * id and name (for Materials and export) and is drawn like `lookLike`.
+ */
+export function registerExtraBlock(id: string, lookLike: string, name: string): string {
+  if (VANILLA_BLOCKS[id]) return id;
+  const base = VANILLA_BLOCKS[lookLike] ?? VANILLA_BLOCKS.stone_bricks;
+  VANILLA_BLOCKS[id] = {
+    ...base,
+    id,
+    name,
+    mcId: `minecraft:${id}`,
+    extra: true,
+    like: base.id,
+    obtainTip: `Cubelight draws ${name} like ${base.name.split(' / ')[0]}.`,
+  };
+  return id;
 }
 
 export function getBlockSwatchUrl(blockId: string): string {

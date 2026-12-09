@@ -88,7 +88,7 @@ const HARD_IN_SURVIVAL = new Set([
 const NEVER = new Set(['koi_orange', 'koi_gold']);
 
 export function allowedBlocks(survival: boolean): string[] {
-  return Object.keys(VANILLA_BLOCKS).filter((id) => !NEVER.has(id) && !(survival && HARD_IN_SURVIVAL.has(id)));
+  return Object.keys(VANILLA_BLOCKS).filter((id) => !NEVER.has(id) && !VANILLA_BLOCKS[id].extra && !(survival && HARD_IN_SURVIVAL.has(id)));
 }
 
 const MAX_STEPS = 6;

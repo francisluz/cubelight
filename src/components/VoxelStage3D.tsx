@@ -1023,7 +1023,15 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
       if (existing) return existing;
 
       const def = VANILLA_BLOCKS[blockId];
-      const tex = textures.get(blockId) ?? null;
+      let tex = textures.get(blockId) ?? null;
+      if (!tex && def) {
+        // A block registered after the view started (from a file).
+        tex = new THREE.CanvasTexture(drawBlockCanvas(def, 64));
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.magFilter = THREE.NearestFilter;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        textures.set(blockId, tex);
+      }
 
       let mat: THREE.MeshStandardMaterial;
       if (mode === 'ghost') {
