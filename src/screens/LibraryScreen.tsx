@@ -12,6 +12,7 @@ import type { Route } from '../state/router';
 import type { BuildProject, ProjectProgressState, SavedPack } from '../types/project';
 import { megabuildProject, packEntries, packMembers } from '../format/appFiles';
 import { bounds } from '../format/cubelight';
+import { FEATURED_COLLECTIONS, fetchFeaturedPack, type FeaturedCollection } from '../data/featuredPacks';
 
 type Shelf = 'all' | 'progress' | 'mine' | 'imported' | 'packs' | 'finished';
 type Sort = 'easiest' | 'recent' | 'name';
@@ -296,6 +297,20 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
             </section>
           )}
 
+          {(shelf === 'packs' || (shelf === 'all' && !query && !difficulty)) && (
+            <section aria-label="Featured packs" className="mt-9">
+              <div className="mb-4">
+                <h2 className="m-0 font-display text-[22px] font-bold tracking-[-0.02em]">Featured packs</h2>
+                <p className="m-0 mt-1 text-[14px] text-muted">Ready-made packs to add to your library. Each opens in the import review first.</p>
+              </div>
+              <div className="flex flex-col gap-4">
+                {FEATURED_COLLECTIONS.map((c) => (
+                  <FeaturedCard key={c.id} collection={c} phone={phone} onOpenFile={onDropFile} />
+                ))}
+              </div>
+            </section>
+          )}
+
           {shelf !== 'packs' && (
           <>
           <div className="mb-4 mt-9 flex items-end justify-between gap-4">
@@ -559,6 +574,66 @@ const DropCard: React.FC<{ onOpen: () => void; onDropFile: (f: File) => void }> 
 };
 
 /** A pack in the library: the Megabuild, its builds and how far along they are. */
+/** A featured collection: its picture, and its packs in the order to build them. */
+const FeaturedCard: React.FC<{ collection: FeaturedCollection; phone: boolean; onOpenFile: (file: File) => void }> = ({ collection, phone, onOpenFile }) => {
+  const [loading, setLoading] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const open = async (file: string) => {
+    setError(null);
+    setLoading(file);
+    try {
+      onOpenFile(await fetchFeaturedPack(file));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'That pack couldn’t be loaded.');
+    } finally {
+      setLoading(null);
+    }
+  };
+  const blocks = collection.packs.reduce((a, p) => a + p.blocks, 0);
+  const builds = collection.packs.reduce((a, p) => a + p.builds, 0);
+  return (
+    <article className="grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-[14px] border border-line bg-panel xl:grid-cols-[minmax(0,520px)_minmax(0,1fr)]">
+      <img
+        src={collection.image}
+        alt={`${collection.title}, all ${collection.packs.length} packs built together`}
+        width={phone ? 360 : 560}
+        height={phone ? 220 : 340}
+        loading="lazy"
+        className="h-[220px] w-full border-b border-line bg-bedrock object-cover md:h-[320px] xl:h-full xl:min-h-[360px] xl:border-b-0 xl:border-r"
+      />
+      <div className="flex flex-col gap-3 p-5 md:p-7">
+        <Eyebrow tone="now">
+          Featured · {collection.packs.length} packs · {builds} builds
+        </Eyebrow>
+        <h3 className="m-0 font-display text-[26px] font-bold leading-[1.05] tracking-[-0.03em] md:text-[30px]">{collection.title}</h3>
+        <p className="m-0 text-[14px] text-muted">{collection.tagline}</p>
+        <p className="m-0 text-[13px] text-faint">{collection.note}</p>
+        <ol className="m-0 flex list-none flex-col gap-1.5 p-0">
+          {collection.packs.map((p, i) => (
+            <li key={p.file} className="flex items-center gap-3 rounded-[10px] border border-line bg-bedrock px-3 py-2">
+              <span className="w-5 shrink-0 font-mono text-[12px] text-faint">{i + 1}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14px] font-semibold leading-[1.3]">{p.title}</span>
+                <span className="block truncate text-[12px] text-muted">{p.blurb}</span>
+              </span>
+              {!phone && <span className="shrink-0 font-mono text-[11px] text-faint">{p.blocks.toLocaleString()} blocks</span>}
+              <Button size="sm" variant={i === 0 ? 'primary' : 'secondary'} disabled={loading !== null} onClick={() => void open(p.file)} aria-label={`Open ${p.title}`}>
+                {loading === p.file ? 'Loading…' : 'Open'}
+              </Button>
+            </li>
+          ))}
+        </ol>
+        <p className="m-0 font-mono text-[12px] text-faint">{blocks.toLocaleString()} blocks in all</p>
+        {error && (
+          <p role="alert" className="m-0 rounded-[10px] border border-[#F87171]/40 bg-[#F87171]/10 px-3 py-2 text-[13px] text-[#FCA5A5]">
+            {error}
+          </p>
+        )}
+      </div>
+    </article>
+  );
+};
+
 const PackCard: React.FC<{ pack: SavedPack; store: CubelightStore; phone: boolean; go: (r: Route) => void }> = ({ pack, store, phone, go }) => {
   const entries = useMemo(() => packEntries(pack, store.getProject), [pack, store.getProject]);
   const sig = pack.items.map((i) => `${i.projectId}@${i.at.join(',')}/${i.turn}`).join(';');
