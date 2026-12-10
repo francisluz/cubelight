@@ -22,6 +22,7 @@ import {
 } from '../src/format/cubelight';
 import { VANILLA_BLOCKS } from '../src/data/blocks';
 import { SKILL_DIR, skillFiles } from './skill/gen-skill';
+import { FEATURED_COLLECTIONS } from '../src/data/featuredPacks';
 
 let passed = 0;
 const fails: string[] = [];
@@ -104,6 +105,24 @@ for (const f of readdirSync(exDir).filter((f) => f.endsWith('.cubelight.json')))
     const read = readCubelightText(readFileSync(join(exDir, f), 'utf8'), { library });
     assert.ok(read.ok, !read.ok ? read.errors.join(' | ') : '');
   });
+}
+
+// --- Featured packs shipped in public/packs --------------------------------------
+const publicDir = join(import.meta.dirname, '../public');
+for (const c of FEATURED_COLLECTIONS) {
+  test(`featured collection has its picture: ${c.id}`, () => {
+    readFileSync(join(publicDir, c.image));
+  });
+  for (const p of c.packs)
+    test(`featured pack reads without notes: ${p.file}`, () => {
+      const read = readCubelightText(readFileSync(join(publicDir, p.file), 'utf8'), { library });
+      assert.ok(read.ok, !read.ok ? read.errors.join(' | ') : '');
+      if (!read.ok || read.kind !== 'pack') throw new Error('not a pack');
+      assert.equal(read.pack.items.length, p.builds, 'builds');
+      assert.equal(read.blocks, p.blocks, 'blocks');
+      // Land packs carry one note per land build their roads cross; nothing else.
+      assert.ok(read.warnings.every((w) => /Waymarker/.test(w) && /overlap/.test(w)), read.warnings.join(' | '));
+    });
 }
 
 // --- Reading what people paste -------------------------------------------------
