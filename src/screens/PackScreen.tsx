@@ -31,6 +31,8 @@ export const PackScreen: React.FC<PackScreenProps> = ({ store, pack, go, phone }
   const [allLit, setAllLit] = useState(false);
   const [picker, setPicker] = useState(false);
   const [menu, setMenu] = useState(false);
+  // A library pack comes with Cubelight: it can be explored and followed, not changed.
+  const readOnly = !!pack.library;
   const selIndex = entries.findIndex((e) => e.item.key === selected);
   const sel = selIndex >= 0 ? entries[selIndex] : null;
 
@@ -60,10 +62,12 @@ export const PackScreen: React.FC<PackScreenProps> = ({ store, pack, go, phone }
   // Arrow keys nudge the lit build; Page Up/Down raise and lower it; R turns it.
   const keysRef = useRef({ nudge, turn });
   keysRef.current = { nudge, turn };
+  const readOnlyRef = useRef(readOnly);
+  readOnlyRef.current = readOnly;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (t.closest('input, textarea, select, [role="dialog"]') || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (readOnlyRef.current || t.closest('input, textarea, select, [role="dialog"]') || e.metaKey || e.ctrlKey || e.altKey) return;
       const step = e.shiftKey ? 5 : 1;
       const k = keysRef.current;
       if (e.key === 'ArrowLeft') k.nudge(0, -step);
@@ -109,6 +113,7 @@ export const PackScreen: React.FC<PackScreenProps> = ({ store, pack, go, phone }
               <Download className="h-4 w-4" />
               <span className={phone ? 'sr-only' : ''}>Export pack</span>
             </Button>
+            {!readOnly && (
             <div className="relative">
               <button
                 type="button"
@@ -138,6 +143,7 @@ export const PackScreen: React.FC<PackScreenProps> = ({ store, pack, go, phone }
                 </div>
               )}
             </div>
+            )}
           </>
         }
       />
@@ -217,7 +223,7 @@ export const PackScreen: React.FC<PackScreenProps> = ({ store, pack, go, phone }
               </div>
               {!phone && (
                 <span className="pointer-events-none absolute bottom-4 left-4 rounded-[8px] border border-line bg-panel/90 px-3 py-2 text-[13px] text-muted">
-                  Click a build here or in the list to light it · arrow keys move it · R turns it
+                  {readOnly ? 'Click a build here or in the list to light it' : 'Click a build here or in the list to light it · arrow keys move it · R turns it'}
                 </span>
               )}
             </>
@@ -226,7 +232,10 @@ export const PackScreen: React.FC<PackScreenProps> = ({ store, pack, go, phone }
 
         <aside className={`flex shrink-0 flex-col border-line bg-panel ${phone ? 'border-t' : 'w-[420px] border-l'}`}>
           <div className="flex flex-col gap-1.5 px-5 pb-3.5 pt-5">
-            <Eyebrow tone="now">Pack</Eyebrow>
+            <Eyebrow tone="now">{readOnly ? 'Cubelight pack' : 'Pack'}</Eyebrow>
+            {readOnly ? (
+              <h1 className="m-0 font-display text-[28px] font-bold leading-[1.15] tracking-[-0.03em]">{pack.title}</h1>
+            ) : (
             <input
               aria-label="Pack name"
               value={pack.title}
@@ -234,6 +243,7 @@ export const PackScreen: React.FC<PackScreenProps> = ({ store, pack, go, phone }
               onBlur={(e) => !e.target.value.trim() && actions.updatePack(pack.id, (p) => ({ ...p, title: 'Untitled pack' }))}
               className="-mx-1.5 rounded-[8px] border border-transparent bg-transparent px-1.5 font-display text-[28px] font-bold leading-[1.15] tracking-[-0.03em] text-ink hover:border-line focus:border-now focus:outline-none"
             />
+            )}
             {pack.tagline && <p className="m-0 text-[14px] text-muted">{pack.tagline}</p>}
             {totalAll > 0 && (
               <>
@@ -259,6 +269,12 @@ export const PackScreen: React.FC<PackScreenProps> = ({ store, pack, go, phone }
                   {on ? (
                     <div className="flex flex-col gap-2.5 rounded-[10px] border border-now bg-now/[0.07] p-2.5">
                       <RowHead project={project} done={p.done} total={p.total} lit sub={allLit ? 'Selected' : 'Lit in the Megabuild'} onClick={() => setSelected(null)} />
+                      {readOnly ? (
+                        <span className="font-mono text-[12px] text-muted">
+                          Its 0, 0, 0 sits at {item.at.join(', ')}{item.turn ? ` · turned ${item.turn}°` : ''}
+                        </span>
+                      ) : (
+                      <>
                       <div className="flex flex-col gap-1.5">
                         <span className="text-[12px] text-muted">Where its 0, 0, 0 sits</span>
                         <div className="flex gap-1.5">
@@ -290,10 +306,13 @@ export const PackScreen: React.FC<PackScreenProps> = ({ store, pack, go, phone }
                           ))}
                         </div>
                       </div>
+                      </>
+                      )}
                       <div className="flex gap-2">
                         <Button size="sm" variant="primary" className="h-9 flex-1" onClick={() => open(project.id)}>
                           {p.done === 0 ? 'Open its steps' : p.done < p.total ? `Continue at step ${p.done + 1}` : 'Open its steps'}
                         </Button>
+                        {!readOnly && (
                         <Button
                           size="sm"
                           className="h-9"
@@ -304,6 +323,7 @@ export const PackScreen: React.FC<PackScreenProps> = ({ store, pack, go, phone }
                         >
                           Remove
                         </Button>
+                        )}
                       </div>
                     </div>
                   ) : (
@@ -311,7 +331,7 @@ export const PackScreen: React.FC<PackScreenProps> = ({ store, pack, go, phone }
                       project={project}
                       done={p.done}
                       total={p.total}
-                      sub={`${item.at.join(', ')}${item.turn ? ` · ${item.turn}°` : ''}${project.isCustom ? '' : ' · library'}`}
+                      sub={`${item.at.join(', ')}${item.turn ? ` · ${item.turn}°` : ''}${project.isCustom || readOnly ? '' : ' · library'}`}
                       onClick={() => {
                         setSelected(item.key);
                         setAllLit(false);
@@ -323,9 +343,11 @@ export const PackScreen: React.FC<PackScreenProps> = ({ store, pack, go, phone }
             })}
           </ol>
           <div className="flex gap-2.5 border-t border-line p-5">
+            {!readOnly && (
             <Button size="lg" className="flex-1" onClick={() => setPicker(true)}>
               <Plus className="h-4 w-4" /> Add a build
             </Button>
+            )}
             {nextIdx >= 0 && (
               <Button size="lg" variant="primary" className="min-w-0 flex-[1.3]" onClick={() => open(entries[nextIdx].project.id)}>
                 <span className="truncate">Continue: {entries[nextIdx].project.shortTitle}</span>

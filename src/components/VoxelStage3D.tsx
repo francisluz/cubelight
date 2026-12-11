@@ -807,7 +807,10 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
     const minorHex = theme === 'dark' ? '#232327' : '#D2D7E0';
 
     ctx.scene.background = new THREE.Color(bgHex);
-    ctx.scene.fog = new THREE.Fog(bgHex, 190, 480);
+    // Keep the fog's range (set per project below); only its colour follows the theme.
+    const fog = ctx.scene.fog as THREE.Fog | null;
+    if (fog) fog.color.set(bgHex);
+    else ctx.scene.fog = new THREE.Fog(bgHex, 190, 480);
     (ctx.groundPlane.material as THREE.MeshStandardMaterial).color.set(groundHex);
     ctx.hemiLight.groundColor.set(theme === 'dark' ? '#2E2E32' : '#71717A');
     ctx.hemiLight.intensity = theme === 'dark' ? 0.88 : 1.0;
@@ -862,6 +865,18 @@ export const VoxelStage3D: React.FC<VoxelStage3DProps> = ({
     }
 
     ctx.controls.maxDistance = Math.max(70, rad * 3.8);
+    // Big scenes (a pack's Megabuild can be 300 blocks across) push the camera far
+    // back: stretch the fog and the far plane with them, or the whole scene fades
+    // into the background. A single build keeps the usual 190–480 fog.
+    const fog = ctx.scene.fog as THREE.Fog | null;
+    if (fog) {
+      fog.near = Math.max(190, rad * 2.4);
+      fog.far = Math.max(480, rad * 6.5);
+    }
+    ctx.camera.far = Math.max(680, rad * 9);
+    ctx.camera.updateProjectionMatrix();
+    ctx.keyLight.shadow.camera.far = Math.max(310, rad * 5);
+    ctx.keyLight.shadow.camera.updateProjectionMatrix();
     ctx.requestRender();
   }, [project.id, project.footprintCenter, project.footprintRadius]);
 

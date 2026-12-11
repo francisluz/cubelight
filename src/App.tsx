@@ -96,6 +96,15 @@ export default function App() {
   const isProjectRoute = route.name === 'build' || route.name === 'materials' || route.name === 'layers';
   const isAiRoute = route.name === 'ai';
 
+  // A library pack (or one of its builds) is read from its file the first time it's opened.
+  const libraryRef = route.name === 'pack' ? route.packId : projectId;
+  const libraryState = store.libraryStatus(libraryRef);
+  const { loadLibraryPack } = store;
+  useEffect(() => {
+    if (libraryState === 'loading' && libraryRef) loadLibraryPack(libraryRef);
+  }, [libraryState, libraryRef, loadLibraryPack]);
+  const waitingForLibrary = libraryState === 'loading';
+
   // Opening a build records it for "Continue building".
   const openProject = store.actions.openProject;
   useEffect(() => {
@@ -104,9 +113,10 @@ export default function App() {
 
   // A link to a build or pack that no longer exists goes back to the library.
   useEffect(() => {
+    if (waitingForLibrary) return;
     if ((isProjectRoute || isAiRoute) && !project) go({ name: 'library' }, { replace: true });
     if (route.name === 'pack' && !pack) go({ name: 'library' }, { replace: true });
-  }, [isProjectRoute, isAiRoute, project, route.name, pack, go]);
+  }, [isProjectRoute, isAiRoute, project, route.name, pack, go, waitingForLibrary]);
 
   const saveAndOpen = useCallback(
     (raw: SerializedCustomProject) => {
@@ -117,7 +127,9 @@ export default function App() {
   );
 
   let screen: React.ReactNode = null;
-  if (project && isProjectRoute) {
+  if (waitingForLibrary) {
+    screen = <LoadingScreen fullscreen />;
+  } else if (project && isProjectRoute) {
     screen = (
       <ProjectScreens
         key={project.id}

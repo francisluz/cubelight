@@ -1,7 +1,7 @@
 /**
  * Featured packs: collections of pack files shipped with the app, in
- * public/packs/. They are ordinary Cubelight files: opening one reads it
- * through the import review, exactly as if the visitor had dropped it in.
+ * public/packs/. They are ordinary Cubelight files, offered in the library as
+ * Cubelight's own packs (src/data/libraryPacks.ts reads them on demand).
  * Paths are relative, so they load wherever the app is served.
  */
 export interface FeaturedPackFile {
@@ -46,11 +46,3 @@ export const FEATURED_COLLECTIONS: FeaturedCollection[] = [
     ],
   },
 ];
-
-/** A featured pack as a File, ready for the import review. */
-export async function fetchFeaturedPack(file: string): Promise<File> {
-  const res = await fetch(file);
-  if (!res.ok) throw new Error(`Couldn’t load ${file} (${res.status}).`);
-  const name = file.split('/').pop() ?? 'pack.cubelight.json';
-  return new File([await res.text()], name, { type: 'application/json' });
-}

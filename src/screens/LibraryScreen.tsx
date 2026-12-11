@@ -12,7 +12,8 @@ import type { Route } from '../state/router';
 import type { BuildProject, ProjectProgressState, SavedPack } from '../types/project';
 import { megabuildProject, packEntries, packMembers } from '../format/appFiles';
 import { bounds } from '../format/cubelight';
-import { FEATURED_COLLECTIONS, fetchFeaturedPack, type FeaturedCollection } from '../data/featuredPacks';
+import { FEATURED_COLLECTIONS, type FeaturedCollection } from '../data/featuredPacks';
+import { LIBRARY_PACKS, libraryPackIdFor } from '../data/libraryPacks';
 
 type Shelf = 'all' | 'progress' | 'mine' | 'imported' | 'packs' | 'finished';
 type Sort = 'easiest' | 'recent' | 'name';
@@ -65,9 +66,12 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
 
   const rows = useMemo(
     () =>
-      allProjects.map((project) => {
+      allProjects.flatMap((project) => {
         const progress = getProgress(project.id);
-        return { project, progress, origin: originOf(project, rawById.get(project.id)), ...status(project, progress) };
+        const row = { project, progress, origin: originOf(project, rawById.get(project.id)), ...status(project, progress) };
+        // A library pack's builds live in their pack; one joins the shelves once it's been started.
+        if (project.libraryPackId && !row.inProgress && !row.finished && !progress.lastOpenedAt) return [];
+        return [row];
       }),
     [allProjects, getProgress, rawById]
   );
@@ -78,7 +82,7 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
       progress: rows.filter((r) => r.inProgress).length,
       mine: rows.filter((r) => r.origin === 'editor' || r.origin === 'ai').length,
       imported: rows.filter((r) => r.origin === 'import').length,
-      packs: packs.length,
+      packs: packs.length + LIBRARY_PACKS.length,
       finished: rows.filter((r) => r.finished).length,
     }),
     [rows, packs.length]
@@ -301,11 +305,11 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({
             <section aria-label="Featured packs" className="mt-9">
               <div className="mb-4">
                 <h2 className="m-0 font-display text-[22px] font-bold tracking-[-0.02em]">Featured packs</h2>
-                <p className="m-0 mt-1 text-[14px] text-muted">Ready-made packs to add to your library. Each opens in the import review first.</p>
+                <p className="m-0 mt-1 text-[14px] text-muted">Packs that come with Cubelight. Open one to see its Megabuild and follow each build step by step.</p>
               </div>
               <div className="flex flex-col gap-4">
                 {FEATURED_COLLECTIONS.map((c) => (
-                  <FeaturedCard key={c.id} collection={c} phone={phone} onOpenFile={onDropFile} />
+                  <FeaturedCard key={c.id} collection={c} phone={phone} onOpenPack={(packId) => go({ name: 'pack', packId })} />
                 ))}
               </div>
             </section>
@@ -575,20 +579,7 @@ const DropCard: React.FC<{ onOpen: () => void; onDropFile: (f: File) => void }> 
 
 /** A pack in the library: the Megabuild, its builds and how far along they are. */
 /** A featured collection: its picture, and its packs in the order to build them. */
-const FeaturedCard: React.FC<{ collection: FeaturedCollection; phone: boolean; onOpenFile: (file: File) => void }> = ({ collection, phone, onOpenFile }) => {
-  const [loading, setLoading] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const open = async (file: string) => {
-    setError(null);
-    setLoading(file);
-    try {
-      onOpenFile(await fetchFeaturedPack(file));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'That pack couldn’t be loaded.');
-    } finally {
-      setLoading(null);
-    }
-  };
+const FeaturedCard: React.FC<{ collection: FeaturedCollection; phone: boolean; onOpenPack: (packId: string) => void }> = ({ collection, phone, onOpenPack }) => {
   const blocks = collection.packs.reduce((a, p) => a + p.blocks, 0);
   const builds = collection.packs.reduce((a, p) => a + p.builds, 0);
   return (
@@ -617,18 +608,13 @@ const FeaturedCard: React.FC<{ collection: FeaturedCollection; phone: boolean; o
                 <span className="block truncate text-[12px] text-muted">{p.blurb}</span>
               </span>
               {!phone && <span className="shrink-0 font-mono text-[11px] text-faint">{p.blocks.toLocaleString()} blocks</span>}
-              <Button size="sm" variant={i === 0 ? 'primary' : 'secondary'} disabled={loading !== null} onClick={() => void open(p.file)} aria-label={`Open ${p.title}`}>
-                {loading === p.file ? 'Loading…' : 'Open'}
+              <Button size="sm" variant={i === 0 ? 'primary' : 'secondary'} onClick={() => onOpenPack(libraryPackIdFor(p.file))} aria-label={`Open ${p.title}`}>
+                Open
               </Button>
             </li>
           ))}
         </ol>
         <p className="m-0 font-mono text-[12px] text-faint">{blocks.toLocaleString()} blocks in all</p>
-        {error && (
-          <p role="alert" className="m-0 rounded-[10px] border border-[#F87171]/40 bg-[#F87171]/10 px-3 py-2 text-[13px] text-[#FCA5A5]">
-            {error}
-          </p>
-        )}
       </div>
     </article>
   );

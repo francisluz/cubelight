@@ -10,6 +10,9 @@ import type {
   SerializedCustomProject,
 } from '../types/project';
 import { loadLocalState, saveLocalState, type SavedState } from './localStore';
+import { fetchLibraryPack, libraryPackOf, type LoadedLibraryPack } from '../data/libraryPacks';
+
+const LIBRARY = new Map(BUILTIN_PROJECTS.map((p) => [p.id, p]));
 
 export const DEFAULT_ROSE_OVERRIDES: RoseOverrides = {
   inner: 'pink_glass',
@@ -49,6 +52,26 @@ export function useCubelight() {
   const [progressByProject, setProgressByProject] = useState<Record<string, ProjectProgressState>>(initial.progressByProject);
   const [customProjects, setCustomProjects] = useState<SerializedCustomProject[]>(initial.customProjects);
   const [packs, setPacks] = useState<SavedPack[]>(initial.packs);
+  // Library packs, read from their files the first time they're needed (never saved: they come with the app).
+  const [libraryLoaded, setLibraryLoaded] = useState<Record<string, LoadedLibraryPack>>({});
+  const [libraryErrors, setLibraryErrors] = useState<Record<string, string>>({});
+  const libraryLoading = useRef(new Set<string>());
+  const loadLibraryPack = useCallback((id: string) => {
+    const def = libraryPackOf(id);
+    if (!def || libraryLoading.current.has(def.id)) return;
+    libraryLoading.current.add(def.id);
+    fetchLibraryPack(def, LIBRARY).then(
+      (loaded) => setLibraryLoaded((prev) => ({ ...prev, [def.id]: loaded })),
+      (e: unknown) => {
+        libraryLoading.current.delete(def.id);
+        setLibraryErrors((prev) => ({ ...prev, [def.id]: e instanceof Error ? e.message : 'Couldn’t load this pack.' }));
+      }
+    );
+  }, []);
+  // Builds started from a library pack come back after a reload, for "Continue building".
+  useEffect(() => {
+    for (const id of Object.keys(progressByProject)) if (libraryPackOf(id)) loadLibraryPack(id);
+  }, [progressByProject, loadLibraryPack]);
 
   const firstSave = useRef(true);
   useEffect(() => {
@@ -61,17 +84,33 @@ export function useCubelight() {
 
   const allProjects = useMemo<BuildProject[]>(() => {
     const hydrated = customProjects.map((raw, idx) => hydrateCustomProject(raw, BUILTIN_PROJECTS.length + idx + 1));
+    const fromLibrary = Object.values(libraryLoaded).flatMap(({ pack, builds }) =>
+      builds.map((raw, idx) => ({ ...hydrateCustomProject(raw, idx + 1), isCustom: false, libraryPackId: pack.id }))
+    );
     // Number steps 1..N in order (some built-in data shares a stage number between two steps).
-    return [...BUILTIN_PROJECTS, ...hydrated].map((p) => ({
+    return [...BUILTIN_PROJECTS, ...hydrated, ...fromLibrary].map((p) => ({
       ...p,
       steps: p.steps.map((s, i) => (s.stageNumber === i + 1 ? s : { ...s, stageNumber: i + 1 })),
     }));
-  }, [customProjects]);
+  }, [customProjects, libraryLoaded]);
 
   const rawById = useMemo(() => new Map(customProjects.map((p) => [p.id, p])), [customProjects]);
 
   const getProject = useCallback((id: string | undefined) => allProjects.find((p) => p.id === id), [allProjects]);
-  const getPack = useCallback((id: string | undefined) => packs.find((p) => p.id === id), [packs]);
+  const getPack = useCallback(
+    (id: string | undefined) => packs.find((p) => p.id === id) ?? (id ? libraryLoaded[id]?.pack : undefined),
+    [packs, libraryLoaded]
+  );
+  /** Whether an id names a library pack (or one of its builds) still loading, and the error if it failed. */
+  const libraryStatus = useCallback(
+    (id: string | undefined): 'none' | 'loading' | 'ready' | 'error' => {
+      const def = libraryPackOf(id);
+      if (!def) return 'none';
+      if (libraryLoaded[def.id]) return 'ready';
+      return libraryErrors[def.id] ? 'error' : 'loading';
+    },
+    [libraryLoaded, libraryErrors]
+  );
 
   const getProgress = useCallback(
     (id: string): ProjectProgressState => {
@@ -201,6 +240,9 @@ export function useCubelight() {
     getProject,
     getPack,
     getProgress,
+    loadLibraryPack,
+    libraryStatus,
+    libraryErrors,
     actions,
   };
 }
