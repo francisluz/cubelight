@@ -59,7 +59,7 @@ export function packMembers(entries: PackEntry[]): PackMember[] {
   return entries.map(({ item, project }) => ({ title: project.title, voxels: project.buildVoxels(), at: item.at, turn: item.turn }));
 }
 
-/** Library builds go in by id; the visitor's own builds are written out in full. */
+/** Built-in library builds go in by id; the visitor's own builds and library packs' builds are written out in full. */
 export function packFileText(pack: SavedPack, entries: PackEntry[], rawById: Map<string, SerializedCustomProject>) {
   const file: PackFile = {
     format: 'cubelight',
@@ -71,7 +71,7 @@ export function packFileText(pack: SavedPack, entries: PackEntry[], rawById: Map
     builds: entries.map(({ item, project }) => ({
       at: item.at,
       ...(item.turn ? { turn: item.turn } : {}),
-      ...(project.isCustom
+      ...(project.isCustom || project.libraryPackId
         ? { build: buildBodyFrom(project, project.buildVoxels(), metaOf(project, rawById.get(project.id))) }
         : { library: project.id }),
     })),

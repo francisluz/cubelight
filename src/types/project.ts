@@ -63,6 +63,8 @@ export interface BuildProject {
   vanillaCorrections: VanillaCorrection[];
   supportsRoseCustomizer?: boolean;
   isCustom?: boolean;
+  /** A build that comes with one of Cubelight's library packs (read-only, like the built-in builds). */
+  libraryPackId?: string;
   heroPalette: string[]; // 5 block IDs for visual swatch strip in Library
   buildVoxels: (options?: ProjectVoxelOptions) => Voxel[];
 }
@@ -138,4 +140,6 @@ export interface SavedPack {
   items: PackItem[];
   sourceFile?: string;
   updatedAt?: number;
+  /** One of Cubelight's library packs: read-only, and never saved or synced. */
+  library?: boolean;
 }

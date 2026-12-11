@@ -23,6 +23,7 @@ import {
 import { VANILLA_BLOCKS } from '../src/data/blocks';
 import { SKILL_DIR, skillFiles } from './skill/gen-skill';
 import { FEATURED_COLLECTIONS } from '../src/data/featuredPacks';
+import { LIBRARY_PACKS, libraryPackFrom, libraryPackOf } from '../src/data/libraryPacks';
 
 let passed = 0;
 const fails: string[] = [];
@@ -124,6 +125,20 @@ for (const c of FEATURED_COLLECTIONS) {
       assert.ok(read.warnings.every((w) => /Waymarker/.test(w) && /overlap/.test(w)), read.warnings.join(' | '));
     });
 }
+
+// Library packs: the same files read as Cubelight's own packs, with ids that never change.
+for (const def of LIBRARY_PACKS)
+  test(`library pack reads with stable ids: ${def.id}`, () => {
+    const text = readFileSync(join(publicDir, def.file), 'utf8');
+    const a = libraryPackFrom(def, text, library);
+    const b = libraryPackFrom(def, text, library);
+    assert.deepEqual(a.pack.items.map((i) => i.projectId), b.pack.items.map((i) => i.projectId));
+    assert.equal(a.pack.id, def.id);
+    assert.ok(a.pack.library);
+    assert.ok(a.builds.every((x, i) => x.id === `${def.id}.${i + 1}`));
+    assert.equal(libraryPackOf(a.builds[0].id)?.id, def.id);
+    assert.equal(new Set(a.pack.items.map((i) => i.key)).size, a.pack.items.length);
+  });
 
 // --- Reading what people paste -------------------------------------------------
 const tiny = {
