@@ -108,6 +108,7 @@ Cubelight's library builds, with the space each one takes around its own `[0, 0,
 | `giant-brick-toy-shop` | Giant Brick Toy Shop | X -12 to 12, Z -12 to 12 | 16 | 2,374 |
 | `celestial-sky-observatory` | Celestial Sky Observatory & Orrery | X -17 to 17, Z -17 to 17 | 46 | 6,567 |
 | `modern-resort-city` | Modern Resort City | X -37 to 41, Z -34 to 35 | 56 | 21,884 |
+| `bakery-house` | Bakery House | X -12 to 13, Z -7 to 16 | 24 | 2,678 |
 
 Space builds so their footprints don't overlap: work out each build's X and Z range after its `at` (and turn), and leave a gap of at least 4 blocks. Up to 24 builds and 64,000 blocks in the whole pack.
 
