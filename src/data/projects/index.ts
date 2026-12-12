@@ -5,6 +5,7 @@ import { JAPANESE_CONCRETE_DECK_PROJECT } from './japaneseConcreteDeck';
 import { TOY_SHOP_PROJECT } from './toyShop';
 import { CELESTIAL_OBSERVATORY_PROJECT } from './celestialObservatory';
 import { MODERN_RESORT_CITY_PROJECT } from './modernResortCity';
+import { BAKERY_HOUSE_PROJECT } from './bakeryHouse';
 import type { Voxel } from '../cathedralVoxels';
 import { ensureBlocks } from '../../format/cubelight';
 import type { ManualStep } from '../manualSteps';
@@ -22,6 +23,7 @@ export const BUILTIN_PROJECTS: BuildProject[] = [
   TOY_SHOP_PROJECT,
   CELESTIAL_OBSERVATORY_PROJECT,
   MODERN_RESORT_CITY_PROJECT,
+  BAKERY_HOUSE_PROJECT,
 ];
 
 export type CustomTemplateId = 'courtyard-plot' | 'watchtower' | 'pastel-pavilion';
