@@ -45,4 +45,18 @@ export const FEATURED_COLLECTIONS: FeaturedCollection[] = [
       { file: 'packs/dubai/dubai-business-bay.cubelight.json', title: 'Business Bay and Creek Harbour', blurb: 'Canal-side towers, The Opus, O-14, Creek Harbour and the flamingo wetlands', builds: 6, blocks: 20_762 },
     ],
   },
+  {
+    id: 'canal-city',
+    title: 'Canal City',
+    tagline: 'A city along one long canal: tree-lined banks under red-brick and blackstone towers, a quay of lit canal houses with a brick arch bridge, a wild reach of overgrown stone towers, and glass skyscrapers at its head.',
+    image: 'packs/canal-city/canal-city.webp',
+    note: 'Five packs on one shared map. Build the canal and streets first; the towers, houses and skyline stand on its plots, with the canal running down the middle at X 0.',
+    packs: [
+      { file: 'packs/canal-city/canal-city-land.cubelight.json', title: 'Canal and streets', blurb: 'The canal end to end, the tree banks, the house quays, the wild north banks, the roads and every bridge', builds: 5, blocks: 18_617 },
+      { file: 'packs/canal-city/canal-city-south-towers.cubelight.json', title: 'Brick and blackstone towers', blurb: 'Six towers on the south reach: red brick, dark blackstone with warm lit windows, and grey glass', builds: 6, blocks: 27_806 },
+      { file: 'packs/canal-city/canal-city-canal-houses.cubelight.json', title: 'Canal houses', blurb: 'Sixteen lit canal houses with flower boxes in four terraces, and the lantern tower', builds: 5, blocks: 10_993 },
+      { file: 'packs/canal-city/canal-city-overgrown.cubelight.json', title: 'Overgrown towers', blurb: 'Six mossy stone towers with vines, wooden balconies and trees on their roofs', builds: 6, blocks: 27_391 },
+      { file: 'packs/canal-city/canal-city-skyline.cubelight.json', title: 'Skyline', blurb: 'Three glass skyscrapers at the head of the canal', builds: 3, blocks: 19_301 },
+    ],
+  },
 ];
