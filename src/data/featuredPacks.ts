@@ -59,4 +59,17 @@ export const FEATURED_COLLECTIONS: FeaturedCollection[] = [
       { file: 'packs/canal-city/canal-city-skyline.cubelight.json', title: 'Skyline', blurb: 'Three glass skyscrapers at the head of the canal', builds: 3, blocks: 19_301 },
     ],
   },
+  {
+    id: 'neon-pyramid',
+    title: 'Neon Pyramid City',
+    tagline: 'A cyberpunk city inside a square wall: a black stepped pyramid ribbed with white light, dark towers with glowing windows, neon screens and helipads, a monorail down the canal into the pyramid’s gate, and a skyrail ring over the streets.',
+    image: 'packs/neon-pyramid/neon-pyramid.webp',
+    note: 'Four packs on one shared map. Lay the streets and canal first; the pyramid stands on the bare square in the middle and the tower blocks fill the squares the streets leave.',
+    packs: [
+      { file: 'packs/neon-pyramid/neon-pyramid-streets.cubelight.json', title: 'Streets and canal', blurb: 'The rim wall, every street and avenue, the canal and the monorail viaduct with its train', builds: 4, blocks: 14_773 },
+      { file: 'packs/neon-pyramid/neon-pyramid-pyramid.cubelight.json', title: 'Pyramid and skyrail', blurb: 'The Neon Pyramid, 77 blocks tall, with its gate and spire, and the four sides of the skyrail ring', builds: 5, blocks: 19_398 },
+      { file: 'packs/neon-pyramid/neon-pyramid-inner-towers.cubelight.json', title: 'Inner towers', blurb: 'Twelve blocks of the tallest towers round the plaza, with neon screens, helipads and two spires', builds: 12, blocks: 56_219 },
+      { file: 'packs/neon-pyramid/neon-pyramid-outer-towers.cubelight.json', title: 'Outer towers', blurb: 'Twenty blocks of lower towers along the rim wall, with neon bands, helipads and four spires', builds: 20, blocks: 54_422 },
+    ],
+  },
 ];
